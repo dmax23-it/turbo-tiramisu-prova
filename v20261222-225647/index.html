@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco prova assetto</title>
+<meta name="claude:search" content="Banco prova di dinamica del veicolo per un gioco di corse con visuale dall'alto: si guida un'auto su una pista con asfalto, cordoli, erba, ghiaia e barriere, o su un piazzale, regolando grip anteriore e posteriore, molle, barre antirollio, ammortizzatori, pesi e trazione. Cronometro con settori, limiti della pista, giro migliore e auto fantasma; telemetria per assale. Supporta tastiera, tasti touch e controller. Simile a un setup di sim racing in 2D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/stile.css">
+</head>
+<body>
+
+<header>
+  <h1>Banco prova assetto <span id="versione" title="Elenco in VERSIONI.md">Versione 16 · prova del 22 dicembre</span></h1>
+  <p>Cambia una regolazione alla volta e guarda il cronometro: lui non ha opinioni.</p>
+</header>
+
+<main>
+<section id="stage" aria-label="Pista di prova">
+  <canvas id="gl"></canvas>
+  <canvas id="cv"></canvas>
+  <div id="tel">
+    <button id="telT" type="button" aria-label="Riduci la telemetria ai soli tempi" title="Riduci o espandi (tasto T)">–</button>
+    <button class="chiudi" data-chiudi="tel" type="button" title="Chiudi" aria-label="Chiudi la telemetria">×</button>
+    <div id="lap"><span id="lapT">—</span><span id="lapD"></span><span id="lapB">Migliore —</span><span id="lapS"></span></div>
+    <div class="big"><span class="spd" id="spd">0 km/h</span><span id="bal">Ferma</span></div>
+    <div id="aids"><span id="gear">N</span><i id="escL">ESP</i><i id="tcL">TC</i></div>
+    <div id="lim"><b id="limS">—</b><span id="limC"></span></div>
+    <table>
+      <tr><th></th><th style="color:var(--front)">Anteriore</th><th style="color:var(--rear)">Posteriore</th></tr>
+      <tr class="det"><td>Carico</td><td id="tLf"></td><td id="tLr"></td></tr>
+      <tr class="det"><td>Deriva</td><td id="tAf"></td><td id="tAr"></td></tr>
+      <tr><td>Grip usato</td><td><span id="tGf"></span><div class="bar"><i id="bGf"></i></div></td><td><span id="tGr"></span><div class="bar"><i id="bGr"></i></div></td></tr>
+    </table>
+    <div class="misc" style="margin-top:6px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap"><div id="tM1"></div><div id="tM2"></div><div id="tM3"></div><div id="tM4"></div></div>
+  </div>
+  <div id="garaH" aria-label="Classifica della gara" hidden></div>
+  <div id="semaforo" role="img" aria-label="Semaforo di partenza" hidden><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="garaF" role="dialog" aria-label="Risultato della gara" hidden></div>
+  <div id="msg"></div>
+  <div id="giri" aria-label="Velocità, marcia e giri">
+    <div id="giriV2"><b id="giriK">0</b><span>km/h</span><div id="spie"><i id="absL">ABS</i><i id="espL">ESP</i><i id="traL">TC</i></div></div>
+    <div class="arco"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="pista" pathLength="100" d="M24.6 95.4A50 50 0 1 1 95.4 95.4"/><path class="fondo" pathLength="100" d="M24.6 95.4A50 50 0 1 1 95.4 95.4"/><path id="giriV" pathLength="100" d="M24.6 95.4A50 50 0 1 1 95.4 95.4"/></svg>
+    <div class="quadro"><b id="giriM">1</b><span id="giriN">900</span></div></div>
+    <div id="giriC"><span>In curva</span><b id="giriCm">–</b></div>
+    <button class="chiudi" data-chiudi="giri" type="button" title="Chiudi" aria-label="Chiudi il contagiri">×</button>
+  </div>
+  <div id="prest" hidden><div id="prestT"></div><button class="chiudi" data-chiudi="prest" type="button" title="Chiudi" aria-label="Chiudi le prestazioni">×</button></div>
+  <div id="mapBox"><button class="chiudi" data-chiudi="mappa" type="button" title="Chiudi" aria-label="Chiudi la minimappa">×</button></div>
+  <div id="barra">
+    <button id="pausaB" type="button" title="Pausa (Esc)" aria-label="Pausa (Esc)">❚❚</button>
+    <button id="riqB" type="button" title="Riquadri: mostra o nascondi" aria-label="Riquadri: mostra o nascondi">☰</button>
+    <button id="interoB" type="button" hidden>⛶</button>
+    <button id="teleB" type="button" title="Cambia telecamera: ibrida, da dietro, dal cofano (tasto I, RB sul controller)" aria-label="Cambia telecamera"><svg width="18" height="14" viewBox="0 0 18 14" fill="currentColor" aria-hidden="true"><rect x="0" y="2" width="11" height="10" rx="2"/><path d="M12.5 5.5 18 2v10l-5.500-3.500z"/></svg></button>
+    <div id="riqM" hidden></div>
+  </div>
+  <div id="barra2">
+    <button id="guidaB" type="button" aria-haspopup="true" aria-expanded="false" title="Modello di guida (tasto C: il prossimo)"><small>Guida</small> <b id="guidaN">–</b> ▾</button>
+    <button id="garageB" type="button" title="Garage: scegli l'auto e provala da ferma">Garage</button>
+    <button id="recB" type="button" title="Registra video e telemetria (tasto V)"><i></i><span id="recT">Registra</span></button>
+    <button id="segnaB" type="button" title="Segna questo momento (tasto N)" hidden>Segna</button>
+    <button id="replayB" type="button" title="Rivedi il giro con le telecamere (tasto L, LB sul controller). Per ora solo sull'Originale">Replay</button>
+    <div id="guidaM" hidden></div>
+  </div>
+  <div id="riavV" hidden role="button" tabindex="-1" aria-label="Riparti dopo il riavvolgimento"><b id="riavQ">↺</b><span id="riavT"></span></div>
+  <div id="replayV" hidden>
+    <div id="rpSu"><b>REPLAY</b><span id="rpCam"></span><span id="rpVel"></span></div>
+    <div id="rpGiu">
+      <div id="rpB"><button id="rpInd" type="button" title="5 s indietro (←)">−5 s</button><button id="rpLento" type="button" title="Più lento (↓)">−</button><button id="rpPlay" type="button" title="Pausa (Spazio)">❚❚</button><button id="rpVeloce" type="button" title="Più veloce (↑)">+</button><button id="rpAv" type="button" title="5 s avanti (→)">+5 s</button><button id="rpCamB" type="button" title="Telecamera (C, oppure 1-5)">📷 Telecamera</button><button id="rpEsci" type="button" title="Esci dal replay (L o Esc)">Esci</button><small id="rpAiuto"></small></div>
+      <canvas id="rpC" aria-label="Telemetria del replay: velocità, gas e freno; toccala per spostarti"></canvas>
+    </div>
+  </div>
+  <div id="pausaV" hidden><b>In pausa</b><button id="riprendi" type="button">Riprendi</button><small id="versioneP"></small></div>
+  <button id="panX" type="button" title="Chiudi le regolazioni" aria-label="Chiudi le regolazioni">›</button>
+  <div id="hint" class="off"><button class="chiudi" data-chiudi="comandi" type="button" title="Chiudi" aria-label="Chiudi il riquadro dei comandi">×</button><span style="white-space:nowrap">Frecce o WASD</span> · <span style="white-space:nowrap">Spazio freno a mano</span> · <span style="white-space:nowrap">Q riavvolgi</span> · <span style="white-space:nowrap">R riparti</span> · <span style="white-space:nowrap">C modello di guida</span> · <span style="white-space:nowrap">I telecamera</span> · <span style="white-space:nowrap">V registra</span> · <span style="white-space:nowrap">N segna</span> · <span style="white-space:nowrap">M audio</span> · <span style="white-space:nowrap">T telemetria</span> · <span style="white-space:nowrap">F schermo intero</span> · <span style="white-space:nowrap">Esc pausa</span><br><span id="padInfo">Controller: premi un tasto per collegarlo</span></div>
+  <div id="pad">
+    <div id="padSx"><button data-k="left" aria-label="Sterza a sinistra">◀</button><button data-k="right" aria-label="Sterza a destra">▶</button></div>
+    <div id="padDx"><button class="tiro" data-k="hand" aria-label="Freno a mano">MANO</button><button class="freno" data-k="brake" aria-label="Freno e retro">FRENO</button><button class="gas" data-k="gas" aria-label="Acceleratore">GAS</button></div>
+  </div>
+</section>
+
+<aside id="panel">
+  <div id="sezT"><button type="button" data-apri="1">Apri tutte</button><button type="button" data-apri="0">Chiudi tutte</button></div>
+  <h2>Dove</h2>
+  <div class="seg" id="mode"><button data-m="pista">Pista</button><button data-m="piazzale">Piazzale</button></div>
+  <div class="seg" id="pistaS" aria-label="Quale pista"></div><p class="why" id="pistaN"></p>
+  <h2>Riavvolgi</h2>
+  <p class="why">Sbagliato una curva? <b>Y</b> sul controller o <b>Q</b> sulla tastiera e torni indietro: l'auto riparte com'era, velocità e cronometro compresi. Puoi premerlo più volte, fino a 10 secondi. Vale anche in gara: tornano indietro pure gli avversari, con le loro scelte. Il giro resta segnato con ↺ nei Tempi.</p>
+  <div class="row"><label for="riavS">Torna indietro di</label><output id="riavO">3,0 s</output><input type="range" id="riavS" min="0" max="5" step="0.5" value="3"></div>
+  <div class="row"><label for="riavA">Suono del nastro</label><output id="riavAO">100 %</output><input type="range" id="riavA" min="0" max="1.5" step="0.05" value="1"></div>
+  <p class="why">Vedi il nastro tornare indietro, veloce, poi tutto resta fermo: riparti con <b>A</b> sul controller (<b>X</b> o Invio sulla tastiera, o un tocco sulla scritta), oppure torna ancora indietro. A 0 secondi il riavvolgimento è spento.</p>
+  <h2>Sterzo coi tasti</h2>
+  <p class="note">Vale per la tastiera e per i tasti del telefono. Il controller non cambia: la levetta dosa da sola.</p>
+  <div class="row"><label for="tasti_sale">Tempo per arrivare a fondo</label><output id="tastiO_sale"></output><input type="range" id="tasti_sale" data-tasti="sale" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="tasti_torna">Tempo per tornare dritto</label><output id="tastiO_torna"></output><input type="range" id="tasti_torna" data-tasti="torna" min="0" max="0.6" step="0.02"></div>
+  <div class="row"><label for="tasti_fondo">Sterzo massimo a 100 km/h</label><output id="tastiO_fondo"></output><input type="range" id="tasti_fondo" data-tasti="fondo" min="0.3" max="1" step="0.05"></div>
+  <h2>Gara</h2>
+  <div id="garaP"></div>
+  <h2>Audio</h2>
+  <p class="why">Motore, gomme al limite, erba, ghiaia e cordoli. Con le cuffie si sente prima del cronometro.</p>
+  <div class="seg"><button id="audBtn">Attiva audio</button></div>
+  <div class="seg due" id="engS"><button data-e="phys">Motore fisico</button><button data-e="rec">Registrato</button><button data-e="syn">Sintetico</button><button data-e="camp">A campioni</button></div>
+  <div id="campOpts">
+  <h3>Scegli il suono</h3>
+  <div class="seg due" id="serieS"></div>
+  <p class="why">Ogni suono pesa circa 4 MB e si scarica quando lo scegli. Per farne uno tuo: <a href="officina/">apri l'officina del suono</a></p>
+  <input type="file" id="serieF" accept=".wav,audio/wav" hidden>
+  </div>
+  <div id="physOpts">
+  <p class="why" style="margin:8px 0 2px">Cilindri. Gli scoppi al secondo sono giri/60 × cilindri/2: più cilindri, suono più fitto e acuto.</p>
+  <div class="seg" id="cylS"><button data-c="3">3</button><button data-c="4">4</button><button data-c="6">6</button><button data-c="8">8</button></div>
+  <div class="row"><label for="pipeS">Lunghezza del tubo di scarico</label><output id="pipeO"></output><input type="range" id="pipeS" min="40" max="900" step="4" value="128"></div>
+  </div>
+  <p class="why" id="engNote"></p>
+  <div class="row"><label for="audVol">Volume</label><output id="audVolO">90 %</output><input type="range" id="audVol" min="0" max="1" step="0.05" value="0.9"></div>
+  <div class="row"><label for="sc_scoppiV">Scoppi nello scarico: volume</label><output id="scO_scoppiV"></output><input type="range" id="sc_scoppiV" data-sc="scoppiV" min="0" max="2" step="0.05"></div>
+  <div class="row"><label for="sc_scoppiQ">Scoppi in rilascio: quanti</label><output id="scO_scoppiQ"></output><input type="range" id="sc_scoppiQ" data-sc="scoppiQ" min="0" max="3" step="0.1"></div>
+  <div class="row"><label for="sc_limHz">Limitatore: tagli al secondo</label><output id="scO_limHz"></output><input type="range" id="sc_limHz" data-sc="limHz" min="6" max="25" step="1"></div>
+  <div class="row"><label for="sc_crepeV">Colpi su crepe e buche: volume</label><output id="scO_crepeV"></output><input type="range" id="sc_crepeV" data-sc="crepeV" min="0" max="2" step="0.05"></div>
+  <div class="row"><label for="rivaliS">Motori degli avversari: volume</label><output id="rivaliO"></output><input type="range" id="rivaliS" min="0" max="1.5" step="0.05"></div>
+  <div class="row"><label for="dopplerS">Effetto Doppler di chi ti passa</label><output id="dopplerO"></output><input type="range" id="dopplerS" min="0" max="4" step="0.25"></div>
+  <div class="row"><label for="ventoS">Vento in velocità</label><output id="ventoO">spento</output><input type="range" id="ventoS" min="0" max="1" step="0.05" value="0"></div>
+  <label class="chk"><input type="checkbox" id="vib" checked> Vibrazione del controller (Chrome)</label>
+  <div class="row"><label for="vibF">Forza della vibrazione</label><output id="vibFO">60 %</output><input type="range" id="vibF" min="0" max="1" step="0.05" value="0.6"></div>
+  <div class="row"><label for="vib_limite">Vibra: vicino al limite</label><output id="vibO_limite"></output><input type="range" id="vib_limite" data-vib="limite" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="vib_soglia">Vicino al limite: inizia a</label><output id="vibO_soglia"></output><input type="range" id="vib_soglia" data-vib="soglia" min="0.5" max="1" step="0.01"></div>
+  <div class="row"><label for="vib_oltre">Vicino al limite: finisce a</label><output id="vibO_oltre"></output><input type="range" id="vib_oltre" data-vib="oltre" min="1.1" max="4" step="0.1"></div>
+  <div class="row"><label for="vib_abs">Vibra: ABS</label><output id="vibO_abs"></output><input type="range" id="vib_abs" data-vib="abs" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="vib_blocco">Vibra: ruote bloccate</label><output id="vibO_blocco"></output><input type="range" id="vib_blocco" data-vib="blocco" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="vib_fondo">Vibra: cordoli, sterrato e botte</label><output id="vibO_fondo"></output><input type="range" id="vib_fondo" data-vib="fondo" min="0" max="1" step="0.05"></div>
+  <p class="why">Ronzio leggero: sei vicino al massimo grip, e nel punto in cui ronza di più sei al limite esatto. Ronzio acuto, forte e continuo: sta lavorando l'ABS. Brontolio cupo e continuo: ruote bloccate. Scossa: cordoli, erba, ghiaia, urti.</p>
+  <h2>Tempi</h2>
+  <p class="why">Ogni modifica crea un nuovo assetto numerato: ora sei sull'<span id="setupN">assetto 1</span>. Un giro con tutte e quattro le ruote fuori dall'asfalto e dai cordoli non vale.</p>
+  <ul id="laps"></ul>
+  <div class="seg"><button id="clrLaps">Azzera tempi</button></div>
+  <h2>I miei assetti</h2>
+  <p class="why">Salva tutte le regolazioni dell'auto con un nome. Restano in questo browser; la pagina ricorda anche le ultime regolazioni quando la riapri.</p>
+  <form id="myF" class="mysave"><input id="myName" type="text" maxlength="40" placeholder="Nome dell'assetto, es. Drift morbido" autocomplete="off"><button type="submit">Salva</button></form>
+  <ul id="myList"></ul>
+  <details class="myx"><summary>Esporta o importa</summary>
+    <p class="why">Per passare gli assetti a un altro dispositivo: copia il testo, poi incollalo qui sull'altro e premi Importa.</p>
+    <textarea id="myTxt" rows="4" spellcheck="false"></textarea>
+    <div class="seg"><button id="myCopy" type="button">Copia tutti</button><button id="myImp" type="button">Importa</button></div>
+    <p class="why" id="myMsg"></p>
+  </details>
+  <h2>Di serie</h2>
+  <p class="why">Quello con cui il gioco uscirà per i giocatori. Ogni salvataggio resta nella cronologia, con data e nota: si può ricaricare sull'auto per guidarlo o rimettere di serie. Funziona solo col gioco acceso sul Mac (avvia.py); si scrive nel file js/assetti_serie.js, che va messo in un commit.</p>
+  <p class="why titoletto">Assetto di serie di questa auto</p>
+  <p class="why" id="assetInfo"></p>
+  <form id="assetF" class="mysave"><input id="assetNota" type="text" maxlength="120" placeholder="Nota (facoltativa), es. meno sottosterzo" autocomplete="off"><button id="assetSalva" type="submit">Salva come assetto di serie</button></form>
+  <div class="seg"><button id="assetTorna" type="button">Torna a quello originale</button></div>
+  <p class="why" id="assetMsg" role="status"></p>
+  <ul id="assetStoria" class="storia"></ul>
+  <p class="why titoletto">Stile di guida di serie, uguale per tutte le auto</p>
+  <p class="why" id="stileInfo"></p>
+  <form id="stileF" class="mysave"><input id="stileNota" type="text" maxlength="120" placeholder="Nota (facoltativa), es. retro progressivo" autocomplete="off"><button id="stileSalva" type="submit">Salva come stile di guida di serie</button></form>
+  <div class="seg"><button id="stileTorna" type="button">Torna a quello originale</button></div>
+  <p class="why" id="stileMsg" role="status"></p>
+  <ul id="stileStoria" class="storia"></ul>
+  <p class="why titoletto">Regolazioni di serie: vista, effetti, suoni, gara e aiuti</p>
+  <p class="why" id="vistaInfo"></p>
+  <form id="vistaF" class="mysave"><input id="vistaNota" type="text" maxlength="120" placeholder="Nota (facoltativa), es. fumo più raro" autocomplete="off"><button id="vistaSalva" type="submit">Salva come regolazioni di serie</button></form>
+  <div class="seg"><button id="vistaTorna" type="button">Torna a quelle originali</button></div>
+  <p class="why" id="vistaMsg" role="status"></p>
+  <ul id="vistaStoria" class="storia"></ul>
+  <h2>Assetti pronti</h2>
+  <p class="why">Partenze utili per vedere la differenza. Poi tocca a te.</p>
+  <div class="seg" id="presets"></div>
+  <div id="groups"></div>
+  <h2>Condizioni</h2>
+  <p class="why">Moltiplica il grip di tutte le superfici.</p>
+  <div class="seg" id="surf"></div>
+  <h2>Vista</h2>
+  <p class="why">Qualità grafica. Se il gioco va a scatti, scegli Leggera. <span id="qualN"></span></p>
+  <div class="seg" id="qualS"><button data-q="auto">Auto</button><button data-q="alta">Alta</button><button data-q="media">Media</button><button data-q="leggera">Leggera</button></div>
+  <label class="chk"><input type="checkbox" id="showF" checked> Frecce delle forze per assale</label>
+  <label class="chk"><input type="checkbox" id="showV" checked> Vettore velocità</label>
+  <div class="row"><label for="luce_luminosita">Luce: luminosità (3D)</label><output id="luceO_luminosita"></output><input type="range" id="luce_luminosita" data-luce="luminosita" min="0.6" max="1.6" step="0.02"></div>
+  <div class="row"><label for="luce_contrasto">Luce: sole contro cielo</label><output id="luceO_contrasto"></output><input type="range" id="luce_contrasto" data-luce="contrasto" min="0.3" max="0.9" step="0.01"></div>
+  <div class="row"><label for="luce_calore">Luce: calore del sole</label><output id="luceO_calore"></output><input type="range" id="luce_calore" data-luce="calore" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="luce_contatto">Ombre sotto gli oggetti</label><output id="luceO_contatto"></output><input type="range" id="luce_contatto" data-luce="contatto" min="0" max="0.8" step="0.05"></div>
+  <div class="row"><label for="luce_ombraReplay">Ombre del sole nel replay: più fini</label><output id="luceO_ombraReplay"></output><input type="range" id="luce_ombraReplay" data-luce="ombraReplay" min="0" max="1" step="1"></div>
+  <div class="row"><label for="luce_effettiReplay">Effetti nel replay: fumo, segni, scintille</label><output id="luceO_effettiReplay"></output><input type="range" id="luce_effettiReplay" data-luce="effettiReplay" min="0" max="1" step="1"></div>
+  <p class="why">Più sole rispetto al cielo = ombre più scure. Ombre nel replay: a 1 la mappa delle ombre ha il doppio dei punti per lato mentre guardi il replay (bordi lisci sui cordoli, un po' più di lavoro per la scheda video); a 0 come in gioco. Effetti nel replay: a 1 fumo, schizzi, scintille e segni neri rinascono mentre guardi, dai numeri registrati guidando; a 0 come prima (niente fumo, segni già tutti a terra). Più calore = sole giallo e ombre azzurre, come nel tardo pomeriggio.</p>
+  <div class="row"><label for="luce_riflessi">Riflessi dell'auto</label><output id="luceO_riflessi"></output><input type="range" id="luce_riflessi" data-luce="riflessi" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="luce_grana">Suolo: grana</label><output id="luceO_grana"></output><input type="range" id="luce_grana" data-luce="grana" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="luce_macchie">Suolo: macchie</label><output id="luceO_macchie"></output><input type="range" id="luce_macchie" data-luce="macchie" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="luce_gommata">Suolo: striscia gommata</label><output id="luceO_gommata"></output><input type="range" id="luce_gommata" data-luce="gommata" min="0" max="1" step="0.05"></div>
+  <p class="why">Striscia gommata: la gomma lasciata da chi gira, sulla traiettoria ideale. È solo disegnata: il grip lì non cambia.</p>
+  <div class="row"><label for="luce_latifoglie">Alberi: quante latifoglie</label><output id="luceO_latifoglie"></output><input type="range" id="luce_latifoglie" data-luce="latifoglie" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="luce_varieta">Alberi: varietà</label><output id="luceO_varieta"></output><input type="range" id="luce_varieta" data-luce="varieta" min="0" max="1" step="0.05"></div>
+  <p class="why">Le latifoglie hanno la chioma tonda, gli altri sono pini. Varietà: quanto cambiano altezza, larghezza, pendenza e tinta da un albero all'altro.</p>
+  <div class="row"><label for="luce_livrea">Livrea dipinta (Merenders e Porchetta)</label><output id="luceO_livrea"></output><input type="range" id="luce_livrea" data-luce="livrea" min="0" max="2" step="1"></div>
+  <div class="row"><label for="luce_adesivi">Livrea: adesivi opachi</label><output id="luceO_adesivi"></output><input type="range" id="luce_adesivi" data-luce="adesivi" min="0" max="1" step="0.05"></div>
+  <p class="why">Un'immagine stesa sulla vernice: righe delle portiere, numero di gara, striscia. Spenta = l'auto a colori pieni. Un foglio per auto o foglio unico si vedono uguali (il foglio unico è un po' meno nitido da vicino). Le auto importate con la loro immagine (vetri e fari dipinti) la tengono sempre; «adesivi opachi» vale anche per loro.</p>
+  <div class="row"><label for="fumo_q">Fumo delle gomme</label><output id="fumoO_q"></output><input type="range" id="fumo_q" data-fumo="q" min="0" max="2" step="0.1"></div>
+  <div class="row"><label for="fumo_vita">Fumo: durata</label><output id="fumoO_vita"></output><input type="range" id="fumo_vita" data-fumo="vita" min="0.4" max="4" step="0.1"></div>
+  <div class="row"><label for="fumo_soglia">Fumo: comincia a</label><output id="fumoO_soglia"></output><input type="range" id="fumo_soglia" data-fumo="soglia" min="1" max="200" step="1"></div>
+  <p class="why">I kW sono il calore prodotto dalla gomma che striscia: finché tiene non ne conta, anche in curva veloce. Più alzi la soglia, più deve scivolare prima di fumare.</p>
+  <div class="row"><label for="segni_q">Segni neri delle gomme</label><output id="segniO_q"></output><input type="range" id="segni_q" data-segni="q" min="0" max="1.5" step="0.1"></div>
+  <div class="row"><label for="segni_soglia">Segni neri: cominciano a</label><output id="segniO_soglia"></output><input type="range" id="segni_soglia" data-segni="soglia" min="0" max="0.9" step="0.05"></div>
+  <p class="why">Quanto deve strisciare la gomma per lasciare il nero: 0&nbsp;% appena lavora, 100&nbsp;% ruota bloccata. Lo stridio comincia prima dei segni, come nella realtà.</p>
+  <div class="row"><label for="luce_segniMorbidi">Segni neri: bordi sfumati (3D)</label><output id="luceO_segniMorbidi"></output><input type="range" id="luce_segniMorbidi" data-luce="segniMorbidi" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="luce_segniTrama">Segni neri: trama della gomma (3D)</label><output id="luceO_segniTrama"></output><input type="range" id="luce_segniTrama" data-luce="segniTrama" min="0" max="1" step="0.05"></div>
+  <p class="why">Bordi sfumati: la gomma lascia il nero pieno al centro dell'impronta e appena sui fianchi. A 0&nbsp;% bordo netto, com'era prima.</p>
+  <p class="why" style="margin:10px 0 2px">Minimappa</p>
+  <div class="seg" id="mapS"><button data-m="0">Nascosta</button><button data-m="1">Piccola</button><button data-m="2">Media</button><button data-m="3">Grande</button></div>
+  <label class="chk"><input type="checkbox" id="showH"> Riquadro con i comandi da tastiera</label>
+  <label class="chk"><input type="checkbox" id="showA" checked> Assistenza velocità: linea dal verde al giallo al rosso e limite della prossima curva</label>
+  <label class="chk"><input type="checkbox" id="showM" checked> Marcia consigliata per la prossima curva, accanto al contagiri</label>
+  <label class="chk"><input type="checkbox" id="showL" checked> Linea sulla pista solo vicino alla staccata (stile Gran Turismo)</label>
+  <div class="row"><label for="lineaS">Linea e marcia: anticipo sull'avviso</label><output id="lineaO">2,0 s</output><input type="range" id="lineaS" min="1" max="5" step="0.5" value="2"></div>
+  <div class="row"><label for="comodaS">Linea gialla fino a una frenata del</label><output id="comodaO">60 %</output><input type="range" id="comodaS" min="0.3" max="0.9" step="0.05" value="0.6"></div>
+  <p class="why">Ogni tratto dice quanto frenare se cominci lì: giallo comodo, arancio al limite, rosso da lì non ci arrivi (dove inizia il rosso è l'ultimo punto utile). Verde: niente da frenare. Segue la velocità di adesso.</p>
+  <div class="row"><label for="warnS">Anticipo dell'avviso di frenata</label><output id="warnO">1,0 s</output><input type="range" id="warnS" min="0" max="2" step="0.1" value="1"></div>
+  <p class="why">Cartello «Frena ora» e marcia consigliata: diventano rossi questi secondi prima dell'ultimo punto utile di frenata, cioè prima che la linea diventi rossa (il tempo per reagire e premere il pedale). Il «Preparati» arriva un secondo prima. A 0 s il rosso compare quando è già tardi.</p>
+  <label class="chk"><input type="checkbox" id="showG" checked> Auto fantasma del giro migliore</label>
+  <div class="seg" id="viewS"><button data-v="ibrida">Ibrida 3D</button><button data-v="dietro">Da dietro</button><button data-v="cofano">Dal cofano</button><button data-v="plastico">Plastico intero</button><button data-v="2d">Dall'alto 2D</button></div>
+  <p class="why" id="viewNote">Tasto I o RB sul controller: ibrida, da dietro, dal cofano. La vista ibrida è inclinata come GeneRally e segue l'auto; da dietro e dal cofano sono una prova; il plastico intero mostra tutta la pista; la 2D è quella di prima.</p>
+  <div class="row"><label for="tele_dist">Da dietro: distanza</label><output id="teleO_dist"></output><input type="range" id="tele_dist" data-tele="dist" min="3" max="14" step="0.25"></div>
+  <div class="row"><label for="tele_alt">Da dietro: altezza</label><output id="teleO_alt"></output><input type="range" id="tele_alt" data-tele="alt" min="0.8" max="6" step="0.1"></div>
+  <div class="row"><label for="tele_molla">Da dietro: ritardo a girarsi</label><output id="teleO_molla"></output><input type="range" id="tele_molla" data-tele="molla" min="0" max="0.8" step="0.02"></div>
+  <div class="row"><label for="tele_traverso">Da dietro: guarda dove vai, non dove punti</label><output id="teleO_traverso"></output><input type="range" id="tele_traverso" data-tele="traverso" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="tele_fov">Da dietro e cofano: apertura</label><output id="teleO_fov"></output><input type="range" id="tele_fov" data-tele="fov" min="35" max="90" step="1"></div>
+  <div class="row"><label for="tele_corsa">Da dietro e cofano: si apre in velocità</label><output id="teleO_corsa"></output><input type="range" id="tele_corsa" data-tele="corsa" min="0" max="30" step="1"></div>
+  <div class="row"><label for="tele_scossa">Cofano: segue rollio e beccheggio</label><output id="teleO_scossa"></output><input type="range" id="tele_scossa" data-tele="scossa" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="suspX">Esagera rollio e beccheggio (solo da vedere)</label><output id="suspO">× 3</output><input type="range" id="suspX" min="1" max="20" step="0.5" value="3"></div>
+  <div class="row"><label for="wheelS">Dimensione ruote (3D)</label><output id="wheelO">× 1.5</output><input type="range" id="wheelS" min="1" max="3.5" step="0.25" value="1.5"></div>
+  <div class="seg" id="ruoteS"><button data-r="vecchia">Ruote: regola vecchia</button><button data-r="vere">Ruote vere (21 dic)</button></div>
+  <p class="why" id="ruoteNote">Vecchia: tutte le auto con la stessa ruota, ingrandita dal cursore. Vere: ogni auto con la misura di serie delle sue gomme (spalla e cerchio veri) per il cursore; a × 1,5 l'auto ruote comprese è larga 1,35 volte quella vera. Solo grafica: la guida non cambia. Le auto importate dal banco delle proporzioni hanno sempre le ruote del loro modello, anche con la regola vecchia e qualunque sia il cursore.</p>
+  <div class="row"><label for="zoomS">Zoom</label><output id="zoomO">100 %</output><input type="range" id="zoomS" min="0.5" max="2" step="0.05" value="1"></div>
+  <p class="why">Lo zoom resta fisso mentre guidi: con la scala costante la velocità si legge. La telecamera guarda dove sarai tra quasi due secondi.</p>
+  <div class="seg"><button id="clearSk">Cancella segni a terra</button><button id="reset">Riparti</button></div>
+  <div id="groupsDev"></div>
+</aside>
+</main>
+
+<footer>
+  <p><b>Come leggerlo.</b> In curva, se la deriva anteriore è più grande di quella posteriore l'auto sottosterza, se è il contrario sovrasterza. Grip usato al 100% vuol dire gomma al limite. Sui cordoli l'auto riceve dei colpi: lì si vede cosa fanno gli ammortizzatori.</p>
+  <p><b>Aiuti.</b> Le spie ESC e TC si accendono quando intervengono; la ruota frenata dal controllo stabilità diventa bianca bordata d'arancio. Spegnili per sentire l'auto com'è davvero.</p>
+  <p><b>Assistenza velocità.</b> Il limite in curva viene da v = √(a·R): con il doppio del raggio puoi andare a circa 1,4 volte la velocità, non al doppio. La linea davanti all'auto è verde dove ci arrivi tranquillo, gialla dove devi cominciare a frenare entro pochi metri, rossa dove anche frenando a fondo da adesso non ci arrivi alla velocità giusta. È disegnata su una traiettoria ideale prudente che lascia libero il 10% della pista: chi allarga fino ai cordoli può andare un po' più forte, chi sta a centro pista deve frenare prima.</p>
+  <p><b>Superfici.</b> Asfalto grip pieno; cordolo 85% e sobbalzi; erba 55% e un po' di freno; ghiaia 50% e molto freno; barriera di gomme: rimbalzi. Il terreno è una mappa disegnata una volta sola e letta ruota per ruota, come nei giochi a cui ti ispiri.</p>
+  <p><b>Suoni.</b> Motore fisico: porting di engine-sound-generator di Antonio-R1 (licenza MIT), basato sull'articolo di Baldan e colleghi "Physically informed car engine sound synthesis for virtual and augmented environments": cilindri, valvole, collettori, tubo di scarico e marmitta simulati come tubi in cui l'onda di pressione va, torna e si riflette. Motore registrato: "racing car engine sound loops" di domasx2 su OpenGameArt, licenza CC0 (pubblico dominio). Tutto il resto è sintetizzato nella pagina.</p>
+  <p>Modello semplificato: due assali, gomme con curva di forza che sale e poi cala, rollio e beccheggio come molla più smorzatore sulla massa intera. I numeri sono plausibili, non presi da un'auto reale.</p>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

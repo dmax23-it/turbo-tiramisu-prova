@@ -1,0 +1,9 @@
+/* Testi e dati comuni a B e C, gli stessi della A: auto e numeri veri dal gioco (../trattoria/dati.js); tempi e classifica d'esempio. */
+const FMT=innerWidth<600?'telefono_v':innerHeight<500?'telefono_o':'mac', SCENA=document.documentElement.dataset.scena, SCELTA='delizia_integrale';
+if(!location.hash.includes('misura')) document.body.style.backgroundImage=`url(img/${SCENA}_${FMT}.jpg)`;
+const kg=n=>n.toLocaleString('it-IT',{useGrouping:'always'})+' kg', gm=g=>`${g[0]}/${Math.round(g[1])} R${g[2]}`, TR={rwd:'posteriore',fwd:'anteriore',awd:'integrale'};
+function scheda(k){ const c=DATI[k],[a,p]=c.gomme.map(gm); return [['Peso',kg(c.massa)],['Potenza',c.cv+' CV'],['Coppia',c.coppia+' Nm'],['Marce',c.marce],['Trazione',TR[c.drive]],['Gomme',a===p?a:a+' · '+p]].map(([x,y])=>`<div><dt>${x}</dt><dd>${y}</dd></div>`).join(''); }
+function menu(d){ return ['Gara rapida','Prova a tempo','Garage','Campionato','Impostazioni'].map((n,i)=>`<button class="v" data-3d="v${i}"><b>${n}</b><span>${d[i]}</span></button>`).join('')+`<div class="lingua" data-3d="lingua"><b>Lingua</b><div><button aria-pressed="true" aria-label="Italiano">IT</button><button aria-pressed="false" aria-label="English">EN</button></div></div>`; }
+function scontrino(logo,battuta){ const r=(a,b,c='')=>`<div class="r ${c}"><span>${a}</span><span>${b}</span></div>`; return `<div class="col">${logo}<hr>${r('Gara rapida','3 giri')}<div>Il Muggito</div><div>Delizia Integrale</div><hr>
+ <div class="r pos"><span>POSIZIONE<br>FINALE</span><b>2°</b></div>${r('Partivi','6° su 6')}<hr>${r('Giro 1','2:31,418')}${r('Giro 2','2:27,905')}${r('Giro 3 · migliore','2:26,732','mig')}${r('TOTALE','7:26,055','tot')}</div>
+ <div class="col due"><hr class="no-o"><div class="mig">ORDINE D'ARRIVO</div><hr class="solo-o">${r('1 Nina','7:24,812')}${r('2 Tu','+1,243','io')}${r('3 Iris','+3,870')}${r('4 Olga','+5,516')}${r('5 Dario','+9,042')}${r('6 Bruno','+14,377')}<hr><p class="bat">${battuta}</p></div>`; }
