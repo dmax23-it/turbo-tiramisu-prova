@@ -1,0 +1,11 @@
+/* TURBO TIRAMISÙ, trattoria sulla statale: palette e pezzi comuni alle tre tavole.
+   Palette dichiarata: notte, caffè, cacao, savoiardo, mascarpone (il tiramisù) + ambra dei lampioni, neon dell'insegna, blu della biro. */
+:root{--notte:#141829;--caffe:#24150f;--cacao:#5a3524;--savo:#d9a566;--masc:#f6ecd8;--ambra:#ffb347;--neon:#ff6a45;--biro:#1f3f94;
+ --titoli:Rockwell,"Roboto Slab",serif;--lettere:Futura,"Avenir Next",sans-serif;--testo:"American Typewriter",Rockwell,serif;--mano:Noteworthy,"Bradley Hand",cursive;--cassa:Menlo,"Courier New",monospace;--insegna:SignPainter,"Snell Roundhand",cursive}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--notte);color:var(--caffe);font-family:var(--testo);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;text-align:left;cursor:pointer}
+/* il cursore (focus): lo stesso in tutte le schermate, anello chiaro staccato da uno scuro, così si vede su carta, plastica e notte */
+.fuoco,button:focus-visible{outline:4px solid var(--neon)!important;outline-offset:3px;box-shadow:0 0 0 3px #1a0d08,0 0 0 10px #fff3d6,0 0 26px 10px rgba(255,106,69,.55)!important;position:relative;z-index:5}
+.mac,.tel{display:inline}.tel{display:none}
+@media(max-width:940px){.mac{display:none}.tel{display:inline}}
