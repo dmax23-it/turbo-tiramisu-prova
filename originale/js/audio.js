@@ -36,8 +36,7 @@ export function updateGear(dt){
    - col gas aperto scoppi forti e aspirazione che soffia; in rilascio scoppi deboli e qualche scoppiettio
    Il suono è calcolato campione per campione in sintesi.js, su un filo a parte, con i valori di AE aggiornati dal gioco.
    ===================================================================== */
-export const AE={gomme:0,gommeV:1,tuP:0,tuBar:0.82,tuFis:1,tuHz:1300,tuSpo:0.5,tuSof:1,tuNota:1,tuDur:0.11,tuSfa:0,tuSfaHz:24,sfiato:0,crepa:0,crepeV:1,stridioDa:0.2,stridioGrad:1.5,scoppiV:1,scoppiQ:1,scQ:1,scF:1,scSec:0.5,scRit:0,limHz:13,engine:'camp',cyl:4,pipe:128,rpm:900,gas:0,shift:0,sl:0,slCupo:0,slForte:1,lim:0,wind:0,roll:0,rollTone:0.02,kerbRate:0,wall:0,loose:0,bump:0,hit:0,scrape:0,mCyl:4,mPipe:128,recFail:false};   // bump e hit = LIVELLO del colpo (1–5 e 1–3), 0 = niente
-/* il motore di serie è «A campioni» (Lorenzo, 24 dicembre 2026). Finché la serie non è arrivata, o se non arriva, suona quello fisico */
+export const AE={gomme:0,gommeV:1,tuP:0,tuBar:0.82,tuFis:1,tuHz:1300,tuSpo:0.5,tuSof:1,tuNota:1,tuDur:0.11,tuSfa:0,tuSfaHz:24,sfiato:0,crepa:0,crepeV:1,stridioDa:0.2,stridioGrad:1.5,scoppiV:1,scoppiQ:1,scQ:1,scF:1,scSec:0.5,scRit:0,limHz:13,engine:'phys',cyl:4,pipe:128,rpm:900,gas:0,shift:0,sl:0,slCupo:0,slForte:1,slNota:1,ron:0,ronG:0,lim:0,wind:0,roll:0,rollTone:0.02,kerbRate:0,wall:0,loose:0,bump:0,hit:0,scrape:0,mCyl:4,mPipe:128,recFail:false};   // bump e hit = LIVELLO del colpo (1–5 e 1–3), 0 = niente
 export const AU={ctx:null,on:false,want:true,vol:0.9,vento:0,rivali:0.8,doppler:1,rec:null,model:null,serie:null,scelta:'quattro',campNota:''};   // serie = quella caricata, scelta = quale voglio (o 'mio': file aperto a mano)
 export function buildModel(){ AE.mCyl=AE.cyl; AE.mPipe=AE.pipe; }                // la sintesi se ne accorge e ricostruisce i tubi
 
@@ -232,8 +231,8 @@ export function audioUpdate(dt){
     const peso=Math.min(1,o.Fz/(P.mass*g*0.12));   // sotto metà del carico da ferma conta meno
     peggio=Math.max(peggio,o.slit*peso); num+=o.slit*o.Fz; wsum+=o.Fz; }
   const corre=Math.max(sp,...t.out.map(o=>o.Fz>1?Math.abs(o.sc):0));     // da ferma può stridere lo stesso: conta quanto corre il battistrada
-  const striscia=wsum>0?0.5*peggio+0.5*num/wsum:0, sale=Math.max(0,Math.min(1,(striscia-AE.stridioDa)/(0.85-AE.stridioDa)));
-  const forte=striscia>AE.stridioDa?sale**AE.stridioGrad:0;
+  const striscia=wsum>0?0.5*peggio+0.5*num/wsum:0, da=Math.max(0,Math.min(0.8,AE.stridioDa+P.gDa))/* la gomma montata parte prima o dopo */, sale=Math.max(0,Math.min(1,(striscia-da)/(0.85-da)));
+  const forte=striscia>da?sale**AE.stridioGrad:0;
   const sl=striscia**0.75*forte*Math.min(1,corre/8);
   const loose=t.out.filter(o=>o.terr===GRASS||o.terr===GRAVEL).length/4;
   const terra=t.out.filter(o=>o.terr===TERRA).length/4, raspa=Math.min(1,Math.hypot(t.vy,0)/6);   // sulla terra la gomma non stride: gratta, e di più se vai di traverso
@@ -243,7 +242,10 @@ export function audioUpdate(dt){
   const urtoAuto=botta; botta=0; const wallHit=t.hitWall && stato.simT-lastWall>0.25; if(wallHit) lastWall=stato.simT;
   recUpdate();
   AE.rpm=stato.rpm; AE.gas=input.gas; AE.shift=Math.max(0,AE.shift-dt);
-  AE.sl=sl; AE.slForte=Math.sqrt(forte); AE.slCupo=Math.max(0,Math.min(1,(peggio-0.1)/0.75));   // più striscia, più il suono scende e si sporca
+  AE.sl=sl*P.gVol; AE.slNota=P.gNota;
+  /* RONZIO DEI TASSELLI: ogni tassello che batte sull'asfalto è un colpetto; 20 per giro di ruota. Sulla terra e sull'erba affondano e non suonano. ronG = giri della ruota al secondo */
+  { const duroA=t.out.filter(o=>o.Fz>1&&(o.terr===ASPH||o.terr===KERB)).length/4; AE.ronG=sp/(2*Math.PI*P.rRuota); AE.ron=P.surface<0.3?0:P.gRon*duroA*Math.min(1.2,sp/28)**1.3*(1+0.4*striscia); }
+  AE.slForte=Math.sqrt(forte); AE.slCupo=Math.max(0,Math.min(1,(peggio-0.1)/0.75));   // più striscia, più il suono scende e si sporca
   AE.wind=Math.min(1,(sp/45)**2)*0.35*AU.vento;   // cursore "Vento": di serie a zero
   AE.roll=Math.min(1,sp/30)*(0.05*(1-0.8*suGelo)+loose*0.35+terra*(0.14+0.2*raspa)+acqua*0.45+pave*0.16); AE.rollTone=gravel?0.25:loose?0.05:terra?0.1:acqua?0.03:pave?0.12:0.02;
   AE.kerbRate=kerb&&sp>2?sp/2:0;                   // una striscia ogni 2 m

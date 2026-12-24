@@ -12,6 +12,7 @@ import { usaV2 } from './forme2.js';
 import { inciampo, schedaVia, schedaTornata } from './rete.js';
 import { cerchioDi } from './cerchi.js';
 import { MOSSA } from './gomme.js';
+import { quantoVelo } from './velo.js';
 import { SUOLO, vestiSuolo } from './suolo.js';
 import { stendiBordi, stendiGhiaccio, GELO, rialzo, postiGomme } from './bordi.js';
 import { aZone, piantaBosco, casa } from './alberi.js';
@@ -50,8 +51,9 @@ function rnd(seed){ return ()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2
    - segniTrama: righine lungo il segno e chiazze più chiare e più scure, come la gomma depositata a strappi. A 0 nero uniforme, com'era prima (20 dicembre 2026)
    - vissuto, ciuffi, detriti, bagliore: solo sulle piste «rifinite» (per ora l'Originale). Rappezzi, giunti, crepe e bordi sporchi (suolo.js); ciuffi d'erba lungo l'asfalto e volanti: UFO e salami (paesaggio.js);
      polvere, zolle e sassi alzati dalle ruote (vista2d.js); alone attorno a sole, stop, scintille e UFO (bagliore.js, solo a qualità alta e con la telecamera bassa). A 0 com'era prima
+   - ruoteVeloci: quanto le razze si sfumano in un disco quando la ruota va forte (velo.js). A 0 razze sempre nette, com'era prima: a certe velocità sembrano ferme
    - effettiReplay: nel replay fumo, schizzi, scintille e segni neri rinascono dai numeri registrati (replay.js). A 0 come prima: niente fumo né scintille, segni della guida tutti già a terra */
-export const LUCE={luminosita:1.06, contrasto:0.72, calore:0.3, contatto:0.5, riflessi:0.5, grana:0.5, macchie:0.5, gommata:0.5, latifoglie:0.25, varieta:0.5, livrea:1, adesivi:0.6, segniMorbidi:0.5, segniTrama:0.6, ombraReplay:1, effettiReplay:1, cordoli:0.08, ghiaccio:0.7, vissuto:0.7, ciuffi:0.7, detriti:0.7, bagliore:0.5, volanti:1};
+export const LUCE={luminosita:1.06, contrasto:0.72, calore:0.3, contatto:0.5, riflessi:0.5, grana:0.5, macchie:0.5, gommata:0.5, latifoglie:0.25, varieta:0.5, livrea:1, adesivi:0.6, segniMorbidi:0.5, segniTrama:0.6, ombraReplay:1, effettiReplay:1, cordoli:0.08, ghiaccio:0.7, vissuto:0.7, ciuffi:0.7, detriti:0.7, bagliore:0.5, volanti:1, ruoteVeloci:1};
 /* CURVA DEI TONI. Lo schermo arriva a 1, la luce al sole anche a 1,5: senza curva i chiari si tagliano e diventano macchie piatte. Fino a 0,7 non tocco nulla,
    sopra comprimo in modo morbido, in parte un colore primario alla volta (da solo fa virare la sabbia al verde) e in parte tutti insieme (da solo fa virare il giallo all'arancio). Le curve già pronte di Three.js qui andavano male: Neutral chiudeva gli scuri
    (asfalto quasi nero), ACES sbiadiva il giallo dell'auto */
@@ -322,7 +324,7 @@ function montaScena(R){
   /* ombre di contatto sotto ogni ruota (ombreruote.js): 16 auto × 4 ruote, un solo ordine di disegno */
   { const o=creaOmbreRuote(T,64); S.add(o.mesh); G3.ombreR=o; }
   /* le ruote di tutte le auto raggruppate per forma (ruote3d.js): poche copie invece di 16 ordini di disegno per auto */
-  { const o=creaRuote(T,R,64); S.add(o.gruppo); G3.ruote=o; }
+  { const o=creaRuote(T,R,64); S.add(o.gruppo,o.veli); G3.ruote=o; }
   /* fumo delle gomme: un punto per nuvoletta, con dimensione, opacità e tono propri. Serve un piccolo programma per la scheda video (shader)
      perché i punti normali di Three.js hanno tutti la stessa misura. Non scrive la profondità: le nuvolette si sovrappongono senza tagliarsi */
   { const fg=new T.BufferGeometry(); fg.setAttribute('position',new T.BufferAttribute(new Float32Array(MAXPUFF*3),3)); fg.setAttribute('dati',new T.BufferAttribute(new Float32Array(MAXPUFF*3),3)); fg.setAttribute('tinta',new T.BufferAttribute(new Float32Array(MAXPUFF*3).fill(1),3)); fg.setDrawRange(0,0);
@@ -400,7 +402,9 @@ export function poseCar(M,x,y,h,phi,th,delta,a,b,ex,showWheels,rd=[0,0,0,0],zb=0
 
 const wheelRot=[0,0,0,0];
 /* battistrada: sopra MOSSA rad/s si mostra il disegno «in corsa» (gomme.js spiega perché). Per tornare a quello da fermo si aspetta di scendere un quarto più giù, se no a velocità costante lampeggerebbe */
-function giraRuota(w,vel){ const om=Math.abs(vel), c=om>(w.corsa?MOSSA*.75:MOSSA); if(c===!!w.corsa) return; w.corsa=c; if(w.due&&w.tyre) w.tyre.geometry=w.due[c?1:0]; }
+/* velo = quanto si vede il disco sfumato al posto delle razze. Ci arriva in qualche fotogramma, se no una ruota che si blocca farebbe un lampo */
+function giraRuota(w,vel){ const om=Math.abs(vel); w.velo=(w.velo||0)+(LUCE.ruoteVeloci*quantoVelo(om)-(w.velo||0))*.3; w.scia=(w.scia||0)+(om/60-(w.scia||0))*.3;      /* scia = quanto gira la ruota in un sessantesimo di secondo */
+  const c=om>(w.corsa?MOSSA*.75:MOSSA); if(c===!!w.corsa) return; w.corsa=c; if(w.due&&w.tyre) w.tyre.geometry=w.due[c?1:0]; }
 
 /* BORDI E TRAMA DEI SEGNI: un'immagine di 64×256 punti fatta nel browser, letta sul nastrino: u di traverso (da 0 a 1), v lungo la gomma (PERIODO_TRAMA metri, poi si ripete).
    - Di traverso: al centro nero pieno, ai lati sfuma a zero come la gomma vera, che morde forte al centro dell'impronta e appena sui fianchi.
@@ -577,7 +581,7 @@ function togliGriglia(G){ const m=G.griglia; if(!m) return; G.S.remove(m); m.geo
 function togliRivali(G){ for(const r of G.rivali){ G.S.remove(r.M.g,r.nome,r.punto); r.M.g.traverse(x=>{ if(x.geometry&&x!==r.M.sotto) x.geometry.dispose(); }); r.M.mats.forEach(m=>m.dispose()); for(const s of [r.nome,r.punto]){ s.material.map.dispose(); s.material.dispose(); } G.contatti=G.contatti.filter(m=>m!==r.M.sotto); } G.rivali=[]; }
 function rivali3D(G,dt,ex,raggio,plast){
   const ws=+$('wheelS').value||2;
-  if(G.garaN!==gara.id||G.rivali.some(r=>r.M.ws!==ws||r.M.regola!==stato.ruote||r.M.forme!==stato.forme||r.M.battistrada!==stato.battistrada||r.M.cerchio!==cerchioDi(r.A.P.car,stato.cerchio))){ togliRivali(G); if(G.garaN!==gara.id){ togliGriglia(G); if(inGara()) dipingiGriglia(G); } G.garaN=gara.id; if(inGara()) for(const A of gara.auto) if(A!==TUA) conAuto(A,()=>{ const M=G.buildCar({...CAR(),col:A.col,acc:A.acc,num:A.num},false,1+G.rivali.length), nome=nomeSopra(A), punto=bollino(A.col); G.S.add(M.g,nome,punto); G.contatti.push(M.sotto); G.rivali.push({A,M,nome,punto,rot:[0,0,0,0]}); }); luceUI3D(); }
+  if(G.garaN!==gara.id||G.rivali.some(r=>r.M.ws!==ws||r.M.regola!==stato.ruote||r.M.forme!==stato.forme||r.M.battistrada!==r.A.P.gomma||r.M.cerchio!==cerchioDi(r.A.P.car,stato.cerchio))){ togliRivali(G); if(G.garaN!==gara.id){ togliGriglia(G); if(inGara()) dipingiGriglia(G); } G.garaN=gara.id; if(inGara()) for(const A of gara.auto) if(A!==TUA) conAuto(A,()=>{ const M=G.buildCar({...CAR(),col:A.col,acc:A.acc,num:A.num},false,1+G.rivali.length), nome=nomeSopra(A), punto=bollino(A.col); G.S.add(M.g,nome,punto); G.contatti.push(M.sotto); G.rivali.push({A,M,nome,punto,rot:[0,0,0,0]}); }); luceUI3D(); }
   for(const {A,M,nome,punto,rot} of G.rivali){ const c=A.car, t=A.tel, si=!!t.out&&(plast||Math.hypot(c.x-cam.x,c.y-cam.y)<raggio); M.g.visible=si; nome.visible=si&&GARA.nomi&&!plast; punto.visible=si&&plast; if(!si) continue;
     conAuto(A,()=>poseCar(M,c.x,c.y,c.h,c.phi,c.th,c.delta,t.a,t.b,ex,true,c.b3?c.rd:c.air?[-.1,-.1,-.1,-.1]:c.rd,c.zb,c.b3?null:c.air?c:null,t.out.map(o=>o.camber),c.b3||null));
     const R=.32*ws; M.wheels.forEach((w,i)=>{ rot[i]-=t.out[i].gira*dt/(w.r||R); w.spin.rotation.z=rot[i]; giraRuota(w,t.out[i].gira/(w.r||R)); }); M.sotto.visible=LUCE.contatto>0&&!c.air; M.stop.color.set(A.input.brake>.05?0xff2a1c:0x8f120d);
@@ -600,13 +604,13 @@ function puntoCofano(M){ if(M.cofano) return M.cofano; M.g.updateMatrixWorld(tru
 export function draw3D(dt){
   const G=G3, t=tel; if(!t.out) return;
   const a=t.a, b=t.b, ex=+($('suspX')?$('suspX').value:3);
-  if(G.carM.ws!==(+$('wheelS').value||2)||G.carM.regola!==stato.ruote||G.carM.forme!==stato.forme||G.carM.battistrada!==stato.battistrada||G.carM.cerchio!==cerchioDi(P.car,stato.cerchio)) G.rebuildCars(G.carId);      // i parafanghi sono fatti sulla misura della ruota. Prima della posa, se no per un fotogramma l'auto nuova sta al centro del mondo
+  if(G.carM.ws!==(+$('wheelS').value||2)||G.carM.regola!==stato.ruote||G.carM.forme!==stato.forme||G.carM.battistrada!==P.gomma||G.carM.cerchio!==cerchioDi(P.car,stato.cerchio)) G.rebuildCars(G.carId);      // i parafanghi sono fatti sulla misura della ruota. Prima della posa, se no per un fotogramma l'auto nuova sta al centro del mondo
   /* REPLAY (replay.js): si disegna la posa registrata al posto dell'auto vera, che resta ferma dov'era. C ha gli stessi nomi di car */
   const RP=stato.replay, C=RP?RP.posa:car;
   /* dal cofano niente rollio esagerato: la telecamera è attaccata all'auto vera e il cofano le salirebbe davanti */
   poseCar(G.carM,C.x,C.y,C.h,C.phi,C.th,C.delta,a,b,bassa()&&stato.view==='cofano'?1:ex,true,C.b3?C.rd:C.air?[-0.1,-0.1,-0.1,-0.1]:C.rd,C.zb,C.b3?null:C.air?C:null,RP?C.cambers:t.out.map(o=>o.camber),C.b3||null);
   const VG=bassa()?telecameraGuida(dt,stato.view==='cofano'?puntoCofano(G.carM):null):null;      // telecamera di guida bassa (telecamera.js): dopo la posa, perché il cofano si misura sull'auto già montata
-  { const R=0.32*(+$('wheelS').value||1), dr=RP?RP.dtSim:dt; G.carM.wheels.forEach((w,i)=>{ const gi=RP?C.gira[i]:t.out[i].gira; wheelRot[i]-=gi*dr/(w.r||R); w.spin.rotation.z=wheelRot[i]; giraRuota(w,gi/(w.r||R)); }); }   // ogni ruota gira alla sua velocità: ferma se bloccata, più svelta se pattina
+  { const R=0.32*(+$('wheelS').value||1), dr=RP?RP.dtSim:dt; G.carM.wheels.forEach((w,i)=>{ const gi=RP?C.gira[i]:t.out[i].gira; wheelRot[i]-=gi*dr/(w.r||R); w.spin.rotation.z=wheelRot[i]; giraRuota(w,gi/(w.r||R)*(RP&&dr>0&&dt>0?Math.min(1,dr/dt):1)); }); }      /* al rallentatore la ruota sullo schermo va piano: le razze tornano a vedersi */   // ogni ruota gira alla sua velocità: ferma se bloccata, più svelta se pattina
   G.carM.sotto.visible=LUCE.contatto>0&&!C.air&&!(C.b3&&(RP?C.su:tel.su??1)<0.9);      // in volo ci pensa l'ombra a macchia staccata dall'auto; col 3D inclinata oltre ~25° la macchia (attaccata alla scocca) andrebbe sotto l'asfalto e diventerebbe un pannello scuro
   { const f=(RP?C.brake:input.brake)>0; const m=G.carM.stop, puro=rifinita(); m.color.set(f?0xff2a1c:0x8f120d);
     /* sulle piste rifinite lo stop salta la curva dei toni, che lo terrebbe sotto la soglia del bagliore. Si decide quando si monta la scena, non a ogni frenata: cambiare programma in corsa farebbe uno scatto */

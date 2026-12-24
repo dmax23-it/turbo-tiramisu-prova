@@ -1,4 +1,5 @@
 import { materialiRuote } from './carrozzeria.js';
+import { creaVeli } from './velo.js';
 
 /* =====================================================================
    LE RUOTE DI TUTTE LE AUTO, INSIEME (Tre Dino, voce 30, 19 dicembre 2026)
@@ -15,7 +16,7 @@ import { materialiRuote } from './carrozzeria.js';
    ===================================================================== */
 
 export function creaRuote(T,R,max){
-  const gruppo=new T.Group(), mat=materialiRuote(R), gomme=new Map(), cerchi=new Map();
+  const gruppo=new T.Group(), mat=materialiRuote(R), gomme=new Map(), cerchi=new Map(), veli=creaVeli(mat.opaco,max);
   const copie=(geo,m,ombra)=>{ const I=new T.InstancedMesh(geo,m,max); I.count=0; I.visible=false; I.castShadow=ombra; I.frustumCulled=false;      // le copie stanno ovunque: le auto lontane le ha già tolte vista3d.js
     gruppo.add(I); return I; };
   const via=I=>{ gruppo.remove(I); I.geometry.dispose(); I.dispose(); };
@@ -25,6 +26,7 @@ export function creaRuote(T,R,max){
   const metti=(I,W)=>{ if(I.count<max) I.setMatrixAt(I.count++,W); };
   /* modelli: le auto raggruppate (M.ruote), solo quelle visibili. Va chiamata dopo la posa di tutte le auto */
   function aggiorna(modelli){
+    veli.aggiorna(modelli);      // il disco sfumato davanti alle razze quando la ruota va forte (velo.js)
     for(const I of gruppo.children) I.count=0;
     for(const M of modelli){ if(!M.ruote||!M.g.visible) continue;
       M.wheels.forEach((w,i)=>{ if(!w.hold.visible) return;
@@ -36,5 +38,5 @@ export function creaRuote(T,R,max){
     for(const I of gruppo.children){ I.visible=I.count>0; if(I.visible) I.instanceMatrix.needsUpdate=true; }
     if(gomme.size>16||cerchi.size>16) sfoltisci();
   }
-  return {gruppo,aggiorna,mats:[mat.opaco,mat.metallo]};
+  return {gruppo,veli:veli.gruppo,aggiorna,mats:[mat.opaco,mat.metallo,veli.mat]};
 }

@@ -22,7 +22,7 @@ const c2=v=>Math.round(v*1000)/1000;
 ganci.giroChiuso=(rec,lap)=>{
   const [a,b]=lap.splits; if(!(rec.time>1)) return;
   const q={id:Date.now().toString(36)+crypto.getRandomValues(new Uint32Array(1))[0].toString(36)/* non Math.random: qui siamo dentro la fisica, che deve restare ripetibile */,quando:new Date().toISOString(),pista:stato.pista,auto:P.car,tempo:c2(rec.time),settori:b?[c2(a),c2(b-a),c2(rec.time-b)]:null,
-    valido:rec.valid,fuori:lap.fuori|0,rivisti:lap.rivisti|0,riavvolto:rec.riavv,misto:rec.mixed,guida:guidaAttiva()||'a mano',controller:!!stato.padRef,vista:stato.view,versione:($('versione')||{}).textContent||'',fonte:'gioco',
+    valido:rec.valid,fuori:lap.fuori|0,rivisti:lap.rivisti|0,riavvolto:rec.riavv,misto:rec.mixed,guida:guidaAttiva()||'a mano',gomma:P.gomma,controller:!!stato.padRef,vista:stato.view,versione:($('versione')||{}).textContent||'',fonte:'gioco',
     valori:Object.fromEntries(['surface','tc','abs','absR','esc','csAssist','spinGuard','frenoSb','sterzoLim','tGrip','mass','cMax','rpmMax'].map(k=>[k,P[k]]).filter(([,v])=>typeof v==='number').concat([['fis3d',1]]))};
   rec.id=q.id; giri.push(q); salva(); spedisci(); mostraTempi();
 };

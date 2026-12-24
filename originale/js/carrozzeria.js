@@ -1,9 +1,10 @@
 import * as T from '../vendor/three.module.js';
 import { FORME, attrezzi, sottoscocca } from './forme.js';
 import { disegnaCerchio } from './cerchi.js';
-import { disegnaGomma } from './gomme.js';
+import { disegnaGomma, battistradaValido } from './gomme.js';
 import { IMPORTATE } from './importate.js';
 import { stato } from './stato.js';
+import { P } from './parametri.js';
 import { misureRuote } from './misure.js';
 import { FORME3 } from './forme3.js';
 import { FORME2, ritoccoImportata, usaV2, usaV3, banco, scurisci } from './forme2.js';
@@ -205,7 +206,7 @@ export function costruisciAuto(C,ghost,ws,zr0,R,vere=false,unisci=false){
      è disegnato per un bordo di raggio 0,196 su una gomma larga 0,26: si scala sul cerchio vero e sulla larghezza vera, il disegno resta quello */
   const tinge=g=>{ g.rotateX(Math.PI/2); const n=g.attributes.position.count, c=new Float32Array(3*n), k=LC(NERO); for(let i=0;i<n;i++) c.set([k.r,k.g,k.b],3*i); g.setAttribute('color',new T.BufferAttribute(c,3)); return g; };
   /* battistrada scolpito (gomme.js): due forme per gomma, da ferma e in corsa. La slick resta la gomma liscia di sempre, una forma sola */
-  const tipoG=stato.battistrada, scolpita=(m,corsa)=>{ const z=new Pezzo(), R=disegnaGomma(m,tipoG,corsa,{pezzo:z,tinta:LC}), sopra=z.forma(), sotto=tinge(gommaVera({...m,r:R})).toNonIndexed(), g=new T.BufferGeometry();
+  const tipoG=battistradaValido(P.gomma)/* monti la slick, vedi la slick */, scolpita=(m,corsa)=>{ const z=new Pezzo(), R=disegnaGomma(m,tipoG,corsa,{pezzo:z,tinta:LC}), sopra=z.forma(), sotto=tinge(gommaVera({...m,r:R})).toNonIndexed(), g=new T.BufferGeometry();
     for(const k of ['position','color','normal']){ const a=sotto.attributes[k].array, b=sopra.attributes[k].array, q=new Float32Array(a.length+b.length); q.set(a); q.set(b,a.length); g.setAttribute(k,new T.BufferAttribute(q,3)); }
     return g; };
   const coppia=(m,liscia)=>{ if(tipoG==='slick') return {gom:liscia()}; const a=scolpita(m,false), b=scolpita(m,true); let via=false;
@@ -217,9 +218,11 @@ export function costruisciAuto(C,ghost,ws,zr0,R,vere=false,unisci=false){
     const FG=A||VECCHIA, tyre=posa(spin,FG.gom,OPACO,true), q=A?A.cer[k%2]:cer[k%2]; posa(spin,q.opaco,OPACO,false); posa(spin,q.lucido,METALLO,false);
     const M=MR&&MR[k<2?0:1]; const due=FG.gomC?[FG.gom,FG.gomC]:null; wheels.push(M?{hold,spin,tyre,due,r:M.R,z:M.z,mezza:M.Wd/2,sc:SC}:{hold,spin,tyre,due}); }
   const rr=.32*ws, RI=rr+.045+.03*ws;      /* la regola vecchia: una sola misura per tutte e quattro */
+  /* cosa serve a velo.js per il disco delle ruote in corsa: quale cerchio e quanto è ingrandito, un assale per volta. Il fantasma non ce l'ha */
+  const veli=ghost?null:[0,1].map(k=>{ const m=MR&&MR[k], kr=m?m.rc/.196:1, kz=m?m.w/.26:1; return {chiave:C.cerchio,kr,kz,k:[C.cerchio,kr.toFixed(4),kz.toFixed(4)].join(' ')}; });
   /* regola: quella chiesta, anche per le importate (che hanno sempre le loro ruote: propria), se no la vista 3D le ricostruirebbe a ogni fotogramma */
-  if(IMP) return {body,wheels,parafanghi,yr:IMP.yr,gioco:.07,mats,riflettono,stop:ghost?null:STOP,len:IMP.len,ox:IMP.ox,ws,cerchio:C.cerchio,regola:vere?'vere':'vecchia',rMed,propria:true,passoDis:IMP.passo,forme:stato.forme,battistrada:tipoG};
-  return {body,wheels,parafanghi,yr,gioco:RI-rr-.02,mats,riflettono,stop:ghost?null:STOP,len,ox,ws,cerchio:C.cerchio,regola:vere?'vere':'vecchia',rMed:MR?rMed:.32*ws,forme:stato.forme,battistrada:tipoG,uParaf,ruote:unisci?[0,1].map(k=>{ const m=MR&&MR[k];      /* un disegno per assale: la chiave dice a ruote3d.js quali sono uguali anche su auto diverse */
+  if(IMP) return {body,veli,wheels,parafanghi,yr:IMP.yr,gioco:.07,mats,riflettono,stop:ghost?null:STOP,len:IMP.len,ox:IMP.ox,ws,cerchio:C.cerchio,regola:vere?'vere':'vecchia',rMed,propria:true,passoDis:IMP.passo,forme:stato.forme,battistrada:tipoG};
+  return {body,veli,wheels,parafanghi,yr,gioco:RI-rr-.02,mats,riflettono,stop:ghost?null:STOP,len,ox,ws,cerchio:C.cerchio,regola:vere?'vere':'vecchia',rMed:MR?rMed:.32*ws,forme:stato.forme,battistrada:tipoG,uParaf,ruote:unisci?[0,1].map(k=>{ const m=MR&&MR[k];      /* un disegno per assale: la chiave dice a ruote3d.js quali sono uguali anche su auto diverse */
     return m?{gom:ASSE[k].gom,gomC:ASSE[k].gomC,cer:ASSE[k].cer,kg:tipoG+' '+[m.r,m.rc,m.w].map(v=>v.toFixed(4)).join(' '),kc:C.cerchio+' '+[m.rc,m.w].map(v=>v.toFixed(4)).join(' ')}:{...VECCHIA,cer,kg:tipoG+' vecchia',kc:C.cerchio}; }):null};
 }
 

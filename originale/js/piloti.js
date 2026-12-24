@@ -1,5 +1,5 @@
 import { stato } from './stato.js';
-import { P, resistenza } from './parametri.js';
+import { P, resistenza, fondo } from './parametri.js';
 import { N, CL, TAN, CURV, RCURV, RL, HALF, scivola, CORSIA, OSTACOLI, LARGHE } from './pista.js';
 import { car, input, idxDi, sterzoPieno, nuovaAuto, conAuto, step } from './fisica.js';
 import { profiloPer, presaCalcolata } from './assistenza.js';
@@ -80,7 +80,7 @@ export function profiliAuto(presa=1){      // da chiamare con l'auto montata (co
   f={chiave,tenuta:ten,k,veraG:Math.min(...ten.g)*9.81,linea:profiloPer(undefined,undefined,undefined,k),corsie:[]}; const W=margine();
   for(let c=0;c<CORSIE;c++){ const L=-W+2*W*c/(CORSIE-1), K=new Float64Array(N), D=new Float64Array(N); for(let i=0;i<N;i++){ const q=Math.max(.25,1-CURV[i]*L); K[i]=CURV[i]/q; D[i]=q; } f.corsie.push(profiloPer(K,D,L,k)); }
   /* quanto accelera quest'auto a 0, 2, 4… m/s: spinta del motore nella marcia giusta (al massimo quello che tengono due ruote) meno rotolamento e aria */
-  f.ali=(P.alaF+P.alaR)/(P.mass*9.81); f.lat=.85*(P.muF+P.muR)/2*P.tGrip*P.surface*9.81;
+  f.ali=(P.alaF+P.alaR)/(P.mass*9.81); f.lat=.85*(P.muF+P.muR)/2*P.tGrip*fondo()*9.81;
   f.acc=Array.from({length:56},(_,k)=>{ const v=2*k, m=marciaPer(v); return (Math.min(spintaA(giriA(v,m),m),P.mass*4.5)-resistenza(v))/P.mass; });
   fatti.push(f); if(fatti.length>16) fatti.shift(); return f; }
 function limite(prof,i,lat){ i=(i%N+N)%N; const v=prof.linea[i], d=Math.abs(lat-LATO[i]), w=Math.min(1,d/2.5); if(w<.05) return v;

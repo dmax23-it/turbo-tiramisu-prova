@@ -1,6 +1,6 @@
 /* =====================================================================
    IL DISEGNO DELLE GOMME (voce 74, 24 dicembre 2026)
-   Quattro battistrada da scegliere nel pannello, sotto i cerchi. È SOLO ESTETICA: il grip non lo sa.
+   Quattro battistrada da scegliere nel pannello, sotto i cerchi. Il disegno segue il tipo montato (P.gomma): quanto tiene lo decide GOMME in parametri.js.
    Slick = la gomma di sempre, fatta in carrozzeria.js, identica a prima. Qui ci sono le altre tre.
 
    Il problema da risolvere non è disegnarle ferme, è farle girare. Una gomma a 100 km/h fa circa 14 giri al secondo e lo schermo mostra 60 immagini al secondo:
@@ -14,7 +14,7 @@ export const BATTISTRADA={
   slick:{nome:'Slick',detto:'liscia, da pista asciutta: tutta gomma a terra'},
   semi:{nome:'Semi-slick',detto:'quasi liscia, con un solco sottile al centro e tagli lunghi a fiamma'},
   stradale:{nome:'Stradale',detto:'tre solchi per l\'acqua e taglietti fitti, da tutti i giorni'},
-  terra:{nome:'Tutti i terreni',detto:'tasselli grossi in rilievo, per terra e neve'},
+  terra:{nome:'Tassellata',detto:'tasselli grossi in rilievo, per terra e neve'},
 };
 export const battistradaValido=k=>Object.hasOwn(BATTISTRADA,k)?k:'slick';
 export const MOSSA=12;

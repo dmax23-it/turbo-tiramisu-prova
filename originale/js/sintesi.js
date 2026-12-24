@@ -67,7 +67,7 @@ function makeEngineModel(sr, opt){
    I suoni continui (motore, gomme, vento, cordoli) insieme restano sotto ~0,45: il resto è spazio LIBERO per i colpi.
    Così un botto si sente perché è davvero più forte del motore, senza abbassare il motore quando arriva
    e senza tagliare le creste (un suono tagliato perde proprio l'attacco, cioè la parte che fa "botta"). */
-export const MIX={ fis:0.16, syn:0.21, rec:0.26, camp:0.13, stridio:0.07, vento:1.1, rotola:0.34, cordoli:0.34, muro:0.75, striscia:0.085, scoppi:0.30, crepe:0.68, fischio:0.034, sfiato:0.30,
+export const MIX={ fis:0.16, syn:0.21, rec:0.26, camp:0.13, stridio:0.07, ronzio:0.03, vento:1.1, rotola:0.34, cordoli:0.34, muro:0.75, striscia:0.085, scoppi:0.30, crepe:0.68, fischio:0.034, sfiato:0.30,
   rivali:0.15, gomme:0.42, fondocorsa:[0,0.17,0.24,0.31,0.37,0.43], sottoscocca:[0,0.47,0.52,0.57] };   // in fila: livello 0 (niente), 1, 2, 3…
 /* FONDOCORSA: la gomma del tampone. Corpo basso e breve + "toc" medio, che cresce col livello: un colpo forte non è solo
    più alto di volume, è anche più secco e brillante. Il toc serve anche alle casse piccole, che sotto i 150 Hz sono mute. */
@@ -147,7 +147,7 @@ export function creaSintesi(sr){
   const CYL=[1,0.92,1.06,0.96];                  // ogni cilindro è un po' diverso
   let rpmS=900, fp=0, cyl=0, pulses=[];
   const scoppi=creaScoppi(sr), mezzo=2/sr; let benzina=0, gruppo=false, gruppoT=0, chiuso=false, ritmo=1, daChiuso=0;   // benzina = quanta ne resta nello scarico dopo aver chiuso il gas, da 0 a 1
-  let sqPh=0, sqF=800, rough=1, roughS=1, roughN=0, r1=0, r2=0, slS=0, cuS=0, foS=0, liPh=0.999, taglio=false;
+  let sqPh=0, sqF=800, rough=1, roughS=1, roughN=0, r1=0, r2=0, slS=0, cuS=0, foS=0, roA=0, roV=0, roG=0, liPh=0.999, taglio=false;
   let pP=0, pN=0, hpX=0, hpY=0;
   let colpi=[], cN=0, scS=0, rs=[[0,0],[0,0],[0,0]], crk=0;
   const RS=[[1900,0.986],[3300,0.982],[5200,0.978]].map(([f,r])=>[2*r*Math.cos(2*Math.PI*f/sr),r*r]);   // tre risonanze metalliche
@@ -241,7 +241,7 @@ export function creaSintesi(sr){
          si alza e il fischio prende il posto del fruscio. A foS=1 è lo stridio pieno. */
       cuS+=(AE.slCupo-cuS)*0.0012;
       foS+=(AE.slForte-foS)*0.0012;
-      const pieno=980-470*cuS, target=330+(pieno-330)*foS;
+      const pieno=980-470*cuS, target=(330+(pieno-330)*foS)*AE.slNota;      // slNota: la nota della gomma montata
       sqF+=(target-sqF)*0.0006+(Math.random()-0.5)*5;
       if(--roughN<=0){ rough=1+(0.3+0.7*cuS)*(Math.random()*0.9-0.65); roughN=(sr*0.012*(0.5+Math.random()))|0; }
       roughS+=(rough-roughS)*0.02;
@@ -257,6 +257,10 @@ export function creaSintesi(sr){
       const wind=(lpW1-lpW2)*AE.wind;
       lpR+=(Math.random()*2-1-lpR)*AE.rollTone;
       const roll=lpR*AE.roll*3;
+      /* ronzio dei tasselli (20 per giro). Le gomme vere hanno tasselli di lunghezze un po' diverse apposta, per non fischiare su una nota sola: qui la distanza cambia lungo il giro,
+         quindi la nota ondeggia una e due volte a giro: è il «wom-wom» del fuoristrada in autostrada. Volume e giri scivolano, niente scalini */
+      roV+=(AE.ron-roV)*0.0006; roG+=(AE.ronG-roG)*0.0006; let ronzio=0;
+      if(roV>0.0005){ roA+=roG/sr; if(roA>=1) roA-=1; const f=TAU*(20*roA+0.45*Math.sin(TAU*roA)+0.3*Math.sin(TAU*2*roA+1)); ronzio=roV*(Math.sin(f)+0.45*Math.sin(2*f+0.5)+0.2*Math.sin(3*f+1.1)+lpB*2.5*(0.6+0.4*Math.cos(f)))*(0.85+0.15*Math.sin(TAU*roA+2)); }
       // ---- cordoli: un colpo per ogni striscia
       kPh+=AE.kerbRate/sr; if(kPh>=1){ kPh-=1; kEnv=1; } kEnv*=0.9975;
       lpB+=(Math.random()*2-1-lpB)*0.05;
@@ -274,7 +278,7 @@ export function creaSintesi(sr){
         for(let k=0;k<3;k++){ const y=RS[k][0]*rs[k][0]-RS[k][1]*rs[k][1]+nz*0.05; rs[k][1]=rs[k][0]; rs[k][0]=y; met+=y; }
         if(Math.random()<scS*0.004) crk=0.8+Math.random()*0.6; crk*=0.985; met=met*1.4+crk*(Math.random()*2-1); }
       const scrape=scS*met;
-      out[i]=sicuro(e+sq*MIX.stridio+wind*MIX.vento+roll*MIX.rotola+kerb*MIX.cordoli+thud*MIX.muro+urti+scrape*MIX.striscia);
+      out[i]=sicuro(e+sq*MIX.stridio+wind*MIX.vento+roll*MIX.rotola+ronzio*MIX.ronzio+kerb*MIX.cordoli+thud*MIX.muro+urti+scrape*MIX.striscia);
     }
   };
   calcola.serie=S=>{ attesa=voceCampioni(S,sr); attesa.S=S; };

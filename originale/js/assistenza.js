@@ -1,5 +1,5 @@
 import { stato } from './stato.js';
-import { P, g, tampone, smorza, inizioTampone } from './parametri.js';
+import { P, g, tampone, smorza, inizioTampone, fondo } from './parametri.js';
 import { N, RL_DS, RCURV, inTerra, QUOTA, INCL, CANALA, FONDI, gripFondo, HALF, CL, TAN, RL, PISTA, mezza } from './pista.js';
 import { HmR, HbR, JMP } from './terreno.js';
 
@@ -97,7 +97,7 @@ function alzata(mu){ const T2=P.tr*P.tr/2, F=P.springF*T2+P.arbF, R=P.springR*T2
 function profilo(K,DS,corsia){
   FONDO=FONDI.length?Float32Array.from({length:N},(_,i)=>gripFondo(i,corsia??dellaLinea(i))):null;
   const giu=QUOTA?null:calo(), ks=giu&&new Float32Array(N); if(!VPROF||VPROF.length!==N) VPROF=new Float32Array(N);           // pista cambiata: un valore per ogni suo metro
-  const mu=(P.muF+P.muR)/2*P.tGrip*P.surface;
+  const mu=(P.muF+P.muR)/2*P.tGrip*fondo();
   /* QUANTO GRIP SI PERDE IN CURVA. Il peso passa sulle ruote esterne (t = quota spostata) e la gomma carica il doppio non tiene il doppio:
      tra interna che perde peso ed esterna che ne prende, l'assale cala di sensibilità·t². Se la strada schiaccia l'auto (peso = quante volte il suo) cala ancora */
   let t=Math.min(1,2*P.wtScale*0.85*mu*P.cgH/P.tr); if(P.ruoteV) t=Math.max(t,alzata(mu)); const resta=peso=>Math.max(0.4,1-P.loadSens*(t*t+Math.max(0,peso-1))), aLat=0.85*mu*resta(1)*g*PRESA; A_BRK=0.75*mu*g*(P.abs?1:0.85)*PRESA; ALI=(P.alaF+P.alaR)/(P.mass*g);
@@ -122,7 +122,7 @@ function profilo(K,DS,corsia){
 export function profiloPer(K,DS,corsia,presa=1){ const era=VPROF, fr=A_BRK, fo=FONDO, al=ALI, sc=SCONNESSO, li=LIM, pr=PRESA; VPROF=null; computeProfile(K,DS,corsia,presa); const v=VPROF; VPROF=era; A_BRK=fr; FONDO=fo; ALI=al; SCONNESSO=sc; LIM=li; PRESA=pr; return v; }
 /* la tenuta in curva che questo conto dà all'auto montata, in g, a v m/s, su asfalto piano, liscio e senza pendenze: è la stessa formula di profilo(), punto per punto.
    Serve a confrontarla con quella misurata sul piazzale (piloti.js) */
-export function presaCalcolata(v){ const mu=(P.muF+P.muR)/2*P.tGrip*P.surface; let t=Math.min(1,2*P.wtScale*0.85*mu*P.cgH/P.tr); if(P.ruoteV) t=Math.max(t,alzata(mu));
+export function presaCalcolata(v){ const mu=(P.muF+P.muR)/2*P.tGrip*fondo(); let t=Math.min(1,2*P.wtScale*0.85*mu*P.cgH/P.tr); if(P.ruoteV) t=Math.max(t,alzata(mu));
   const q=(P.alaF+P.alaR)/(P.mass*g)*v*v; return 0.85*mu*Math.max(0.4,1-P.loadSens*(t*t+q))*(1+q); }
 /* stato di un punto davanti, a k metri: ci arrivi alla velocità giusta frenando da adesso?
    margine = metri che restano dopo la frenata necessaria. 0 verde, 1 giallo (frena adesso), 2 rosso (non ci arrivi) */
