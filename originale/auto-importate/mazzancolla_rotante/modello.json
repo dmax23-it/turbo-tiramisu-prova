@@ -1,0 +1,83 @@
+{
+ "nome": "Mazzancolla Rotante",
+ "auto": "RX-7 FD (modello Mazda RX7 Stylised di SheldonJ99, CC BY 4.0)",
+ "scheda": "rx7",
+ "chiave": "mazzancolla_rotante",
+ "crediti": "This work is based on \"Mazda RX7 Stylised\" (https://sketchfab.com/3d-models/mazda-rx7-stylised-898e9be8c8964f6298188a2901216e80) by SheldonJ99 (https://sketchfab.com/sheldonj99) licensed under CC-BY-4.0",
+ "credito": {
+  "titolo": "Mazda RX7 Stylised",
+  "modello": "https://sketchfab.com/3d-models/mazda-rx7-stylised-898e9be8c8964f6298188a2901216e80",
+  "autore": "SheldonJ99",
+  "profilo": "https://sketchfab.com/sheldonj99",
+  "licenza": "CC BY 4.0",
+  "licenza_url": "https://creativecommons.org/licenses/by/4.0/",
+  "testo": "This work is based on \"Mazda RX7 Stylised\" (https://sketchfab.com/3d-models/mazda-rx7-stylised-898e9be8c8964f6298188a2901216e80) by SheldonJ99 (https://sketchfab.com/sheldonj99) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "modifiche": "proporzioni cambiate (banco delle proporzioni), passaruota aggiunti, ruote e freni tolti"
+ },
+ "colore": [
+  0.796078,
+  0.796078,
+  0.796078
+ ],
+ "quando": "2026-12-21T14:35:48.903Z",
+ "valori": {
+  "lx": 0.92,
+  "ly": 1,
+  "lz": 1,
+  "zy": 1.25,
+  "zz": 1,
+  "zx": 1,
+  "zm": 0.12,
+  "za": 0.3,
+  "zb": 0.7,
+  "zh0": 0,
+  "zh1": 1,
+  "ws": 1.5,
+  "gl": 1.2,
+  "gd": 1,
+  "clr": 0.18,
+  "cA": 0,
+  "cD": 0,
+  "aR": 0,
+  "aW": 1,
+  "aY": 0,
+  "aZ": 0,
+  "dR": 0,
+  "dW": 1,
+  "dY": 0,
+  "dZ": 0,
+  "zona": "abitacolo",
+  "passoSegue": true,
+  "aFilo": false,
+  "archi": true
+ },
+ "misure": {
+  "Lunga": 3.951,
+  "Larga con le ruote": 2.511,
+  "Scocca larga": 1.795,
+  "Alta": 1.647,
+  "Passo": 2.263,
+  "Carreggiata davanti": 2.106,
+  "Carreggiata dietro": 2.106,
+  "Gomma Ø": 0.947,
+  "Gomma larga": 0.405,
+  "Fondo fiancata": 0.464,
+  "Gomma-scocca (cm)": -4.372
+ },
+ "assi_x": [
+  1.221195234577515,
+  -1.0417606152259369
+ ],
+ "ruote": {
+  "diametro": 0.9470999999999999,
+  "larga": 0.405,
+  "sigla_vera": "225/50 R16",
+  "cerchio_vero": 0.4064,
+  "moltiplicatore": 1.5,
+  "carreggiata": [
+   2.1060000000000003,
+   2.1060000000000003
+  ]
+ },
+ "assi": "X avanti, Y su, Z destra, metri, gomme a terra in y=0"
+}
