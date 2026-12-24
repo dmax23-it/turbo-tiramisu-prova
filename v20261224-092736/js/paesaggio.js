@@ -1,0 +1,138 @@
+import * as T from '../vendor/three.module.js';
+import { stato } from './stato.js';
+import { PISTA, WALL, HALF, CL, CURV, N, TAN, minX, minY, maxX, maxY, MPX, MW, MH, TMAP, FONDI, CASE } from './pista.js';
+import { HmR } from './terreno.js';
+import { BOARDS } from './vista2d.js';
+import { Forma, PEZZI, SCENE, forma, caso } from './pezzi.js';
+
+/* =====================================================================
+   PAESAGGIO: cielo, terra oltre la mappa, oggetti a bordo pista e ora del giorno. Solo disegno: la fisica non lo conosce.
+   Ce l'ha solo chi in piste.js ha la voce «paesaggio» (per ora il Muggito). Le altre piste restano com'erano.
+   Come fa a costare poco: tutti gli oggetti di un quadrato di 120 m sono fusi in un pezzo solo, quindi un ordine di disegno per quadrato
+   qualunque sia il numero di oggetti, e i quadrati fuori inquadratura non partono.
+   ===================================================================== */
+const PI=Math.PI, ZONA=120;
+
+/* ORE DEL GIORNO. cielo = colori in alto e all'orizzonte, dove sta il disco del sole. foschia = colore, da quanti metri comincia, a quanti coprirebbe tutto: oltre il mondo (circa 1,3 km), se no le cime lontane diventano più chiare del cielo che hanno dietro.
+   luce = tinta e forza del sole e della luce del cielo, moltiplicate per quelle dei cursori; el = altezza del sole in gradi, cioè quanto sono lunghe le ombre.
+   A mezzogiorno la luce è quella di sempre: auto e pista hanno gli stessi colori di prima */
+export const ORE={
+  giorno:{nome:'Mezzogiorno',cielo:{alto:0x3f93dc,basso:0xd4ebf6,sole:[-.8,.62,.6],luce:0xfff3cf,raggio:.9985,alone:.5},foschia:[0xbfe0f2,260,2700],nubi:[0xffffff,0xeaf2f8,.3],luce:null},
+  tramonto:{nome:'Tramonto',cielo:{alto:0x4d68b0,basso:0xffbd7c,sole:[-.8,.16,.6],luce:0xffe59a,raggio:.9968,alone:.9},foschia:[0xe8b08c,200,2300],nubi:[0xffd9bd,0xf0a68c,.5],luce:[0xffb877,1.05,0xd2c0c6,1.8],el:21},
+};
+/* AMBIENTAZIONI. mazzo = quante carte di ogni scenetta; buffe = le stranezze piccole, una ogni sette scenette.
+   grandi = [pezzo, metro del giro, lato (+ sinistra), metri dal centro strada, scala, giro]: a mano, su un dritto e lontane dai cartelli di staccata */
+export const LUOGHI={
+  toscana:{alte:84, campi:[0x7f9d4a,0xb9b45a,0xd3bd62,0x8fa84f,0xa98f4c,0x6f8f45], boschi:120, passo:44, ogni:7, lontani:45,
+    mazzo:[['filare',4],['cascina',2],['pascolo',1],['gregge',1],['balle',2],['campo',2],['trattoria',1],['salami',1],['formaggi',1]],
+    buffe:['bagni','fenicotteri','tetto','bagni','fresca'], sparsi:['cipresso','cipresso','balla','covone'],
+    grandi:[['forchetta',395,-1,30,.92,PI/2],['pisa',3340,1,34,1,PI/2]]},
+};
+/* c'è un paesaggio da mostrare? «Com'era» lo spegne */
+export const luogoOra=()=>stato.ora==='spento'?null:LUOGHI[PISTA.paesaggio]||null;
+/* quale ora si vede. «A caso» si tira quando si monta la pista o si preme il pulsante, non a ogni fotogramma */
+export function tiraOra(){ const k=Object.keys(ORE); stato.oraVera=ORE[stato.ora]?stato.ora:stato.ora==='caso'?k[Math.random()*k.length|0]:PISTA.oraTipica||'giorno'; return ORE[stato.oraVera]; }
+
+const terra=(x,y)=>{ const i=((x-minX)*MPX)|0, j=((maxY-y)*MPX)|0; return i<0||j<0||i>=MW||j>=MH?WALL:TMAP[j*MW+i]; };
+const fuori=(x,y)=>Math.hypot(x-Math.max(minX,Math.min(maxX,x)),y-Math.max(minY,Math.min(maxY,y)));      // metri oltre il bordo della mappa
+const onda=(x,y,p,s)=>Math.sin(x/p+s)*Math.cos(y/(p*.83)-s*1.7)+.5*Math.sin((x+y)/(p*.47)+s*2.3);
+
+/* QUOTA OLTRE LA MAPPA. Prima il mondo finiva 15 m dietro le gomme. Al bordo parte dalla quota vera, poi sale in colline */
+function quote(L){ let q=0, n=0; for(let i=0;i<N;i+=10,n++) q+=HmR(...CL[i]); q/=n;
+  return (x,y)=>{ const d=fuori(x,y), H=HmR(Math.max(minX,Math.min(maxX,x)),Math.max(minY,Math.min(maxY,y))); if(d<.01) return H;
+    const t=Math.min(1,d/220), k=t*t*(3-2*t), l=Math.min(1,Math.max(0,(d-35)/430)), su=1.25*L.alte*l*(.5+.5*onda(x,y,105,2)/1.5);
+    return H*(1-k)+q*k+Math.min(1,d/60)*2*onda(x,y,60,1)+Math.max(-6,su); }; }
+const PASSI=[2,14,34,60,90,125,165,210,260,320,390,470,570,700,860];      // maglia fitta vicino, larga lontano
+/* i punti della maglia. Chi si appoggia là fuori usa quota(), cioè il terreno come è DISEGNATO: dove la maglia è larga la collina vera e quella disegnata distano metri, e gli alberi galleggiavano */
+function magliaIntorno(h){
+  const lato=(a,b)=>{ const n=Math.max(4,Math.round((b-a)/14)), r=PASSI.map(d=>a-d).reverse(); for(let i=0;i<=n;i++) r.push(a+(b-a)*i/n); return [...r,...PASSI.map(d=>b+d)]; };
+  const X=lato(minX,maxX), Y=lato(minY,maxY), Z=Y.map(y=>X.map(x=>h(x,y)));
+  const cella=(V,v)=>{ let a=0, b=V.length-2; while(a<b){ const m=(a+b+1)>>1; if(V[m]<=v) a=m; else b=m-1; } return a; };
+  const quota=(x,y)=>{ if(fuori(x,y)<.01||x<X[0]||y<Y[0]||x>X.at(-1)||y>Y.at(-1)) return h(x,y); const i=cella(X,x), j=cella(Y,y), u=(x-X[i])/(X[i+1]-X[i]), v=(y-Y[j])/(Y[j+1]-Y[j]), a=Z[j][i], b=Z[j][i+1], e=Z[j+1][i+1], f=Z[j+1][i]; return u>v?a+(b-a)*u+(e-b)*v:a+(e-f)*u+(f-a)*v; };      // i due triangoli di ogni riquadro
+  return {X,Y,Z,quota}; }
+function terraIntorno({X,Y,Z},campi){
+  const p=[], c=[], k=new T.Color(), q=PASSI.length, r=caso(31), C=campi.map(v=>new T.Color(v)), P=(i,j)=>[X[i],Z[j][i],-Y[j]];
+  for(let j=0;j<Y.length-1;j++) for(let i=0;i<X.length-1;i++){ if(i>=q&&i<X.length-1-q&&j>=q&&j<Y.length-1-q) continue;
+    const mx=(X[i]+X[i+1])/2, my=(Y[j]+Y[j+1])/2, campo=fuori(mx,my)<45?0:Math.abs(Math.floor(mx/85)*7+Math.floor(my/70)*13)%C.length, a=P(i,j), b=P(i+1,j), e=P(i+1,j+1), f=P(i,j+1);
+    for(const t of [[a,b,e],[a,e,f]]){ p.push(...t.flat()); k.copy(C[campo]).multiplyScalar(.95+.1*r()); for(let n=0;n<3;n++) c.push(k.r,k.g,k.b); } }
+  const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(p,3)); g.setAttribute('color',new T.Float32BufferAttribute(c,3)); g.computeVertexNormals(); return new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}));
+}
+/* macchie d'alberi lontane: cipressi, pini a ombrello e ulivi da pochi triangoli */
+function boschi(f,h,quanti){ const r=caso(91);
+  for(let n=0,k=0;n<quanti&&k<quanti*8;k++){ const x=minX-600+r()*(maxX-minX+1200), y=minY-600+r()*(maxY-minY+1200); if(fuori(x,y)<10||onda(x,y,70,4)<.1&&r()<.93) continue; n++;
+    const s=1.2+r()*1.3, H=h(x,y), t=r();
+    if(t<.45) f.tubo(x,H+4.2*s,-y,1.05*s,0,9*s,5,0x2a5730,0,r()*3);
+    else if(t<.75) f.tubo(x,H+2*s,-y,.42*s,.34*s,5*s,4,0x7a5536).tubo(x,H+4.9*s,-y,2.5*s,1.9*s,1.5*s,7,0x3f7236,0,r()*3).tubo(x,H+6*s,-y,1.9*s,.4*s,.9*s,7,0x4f8440,0,r()*3);
+    else f.tubo(x,H+.6*s,-y,.4*s,.3*s,2.6*s,4,0x7a5536).palla(x,H+2.7*s,-y,2*s,1.7*s,2*s,0x71824f); } }
+/* poggi toscani: casale in cima col suo viale di cipressi, vigne a filari */
+function poggi(f,h){ const r=caso(29), cime=[];
+  const punto=()=>{ const X=r()<.5?(r()<.5?minX-60-r()*330:maxX+60+r()*330):minX+r()*(maxX-minX), Y=X<minX||X>maxX?minY+r()*(maxY-minY):(r()<.5?minY-60-r()*330:maxY+60+r()*330); return [X,Y,h(X,Y)]; };
+  const tetto=(x,y,z,R,a,n,k)=>f.geo(new T.CylinderGeometry(0,R,a,4),f.m(x,y,z,0,n+PI/4,0),k);
+  for(let n=0;n<26;n++){ let b=null; for(let k=0;k<14;k++){ const p=punto(); if((!b||p[2]>b[2])&&!cime.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<90)) b=p; } if(!b) continue; cime.push(b);
+    const [x,y,z]=b, u=x+10*Math.cos(n), w=-y-10*Math.sin(n); f.scatola(x,z+4,-y,19,11,13,0xe2c9a0,0,n); tetto(x,z+11.8,-y,13,4.8,n,0xb4512c); if(n%2){ f.scatola(u,z+7,w,7,18,7,0xd9bd92,0,n); tetto(u,z+17.7,w,5.6,3.4,n,0xa6492a); }
+    const g=r()*6; for(let i=2;i<11;i++){ const s=1.25+.4*r(), X=x+Math.cos(g)*(6+i*8), Y=y+Math.sin(g)*(6+i*8); if(fuori(X,Y)>4) f.tubo(X,h(X,Y)+4.4*s,-Y,1.15*s,0,10*s,5,0x274f2c); } }
+  for(let n=0;n<16;n++){ const [x,y]=punto(), g=r()*PI, c=Math.cos(g), s=Math.sin(g);
+    for(let a=-4;a<=4;a++) for(let b=-3;b<3;b++){ const X=x+c*b*11-s*a*5.5, Y=y+s*b*11+c*a*5.5, U=X+c*10.6, W=Y+s*10.6; if(fuori(X,Y)<8||fuori(U,W)<8) continue; f.trave([X,h(X,Y)+1,-Y],[U,h(U,W)+1,-W],1.5,a%2?0x4f7a34:0x5f8a3c); } } }
+
+/* CIELO: una sfera attorno alla telecamera, colorata da pochi conti. Si disegna per ultima: colora solo i punti dove non c'è altro */
+function cupola(o){ const v=h=>{ const c=new T.Color(h).convertLinearToSRGB(); return new T.Vector3(c.r,c.g,c.b); };
+  const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,toneMapped:false,uniforms:{a:{value:v(o.alto)},b:{value:v(o.basso)},s:{value:new T.Vector3(...o.sole).normalize()},cs:{value:v(o.luce)},r:{value:o.raggio},al:{value:o.alone}},
+    vertexShader:'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position*10.,1.); gl_Position=vec4(p.xy,p.w*.99999,p.w); }',
+    fragmentShader:'varying vec3 d; uniform vec3 a,b,s,cs; uniform float r,al; void main(){ vec3 n=normalize(d); float t=pow(clamp(n.y*1.9,0.,1.),.62), q=dot(n,s); vec3 c=mix(b,a,t); c=mix(c,cs,al*pow(max(q,0.),14.)); c=mix(c,cs,.45*al*pow(max(q,0.),220.)); c=mix(c,vec3(1.,.98,.9),smoothstep(r,r+.0006,q)); gl_FragColor=vec4(c,1.); }'});
+  const g=new T.Mesh(new T.IcosahedronGeometry(1,3),m); g.frustumCulled=false; g.renderOrder=6; return g; }
+function nuvole([col,col2,chiaro],piatte){ const f=new Forma(), r=caso(17), cx=(minX+maxX)/2, cy=(minY+maxY)/2, quante=14;
+  for(let n=0;n<quante;n++){ const a=(n+r()*.7)*2*PI/quante, D=480+r()*420, y=110+r()*99+(D-480)*.1, x=cx+Math.cos(a)*D, z=-cy+Math.sin(a)*D, s=27*(.7+r()*.8), g=PI/2-a, palle=5;
+    for(let k=0;k<palle;k++){ const e=k-(palle-1)/2, l=e*(piatte?1.05:.95)*s*(.8+r()*.4), R=s*(1.15-.256*Math.abs(e))*(.85+.3*r()); f.palla(x+Math.cos(g)*l,y+R*.35*(piatte?.3:1),z-Math.sin(g)*l,R*(piatte?1.5:1.1),R*(piatte?.55:.8),R,k%2?col:col2,1); } }
+  const m=f.pezzo(false); m.material.fog=false; m.material.emissive=new T.Color(col).multiplyScalar(chiaro); return m; }
+
+/* L'ARREDO. Prima le stranezze grandi, col loro corridoio di vista libero; poi le scenette ai due lati; infine qualche oggetto nei campi oltre il bordo.
+   Restituisce i pezzi fusi per zona e l'elenco dei posti occupati, così vista3d.js non ci pianta un albero sopra */
+function arreda(L,h){
+  const r=caso(8), vicino=new Map(), lontano=new Map(), pieni=[], viste=[], conta={}, v=new T.Vector3(), M=new T.Matrix4(), Q=new T.Quaternion(), E=new T.Euler(), S=new T.Vector3();
+  const giri=[0,1,2,3,4,5,6,7].map(a=>[Math.cos(a*PI/4),Math.sin(a*PI/4)]);
+  const [x8,y8]=CL[8], [tx8,ty8]=TAN[8], tribuna=(x,y,R)=>Math.abs((x-x8)*tx8+(y-y8)*ty8)<24+R&&Math.abs((y-y8)*tx8-(x-x8)*ty8)<HALF+60;      // la tribuna accanto al traguardo: niente davanti, niente dietro
+  const libero=(x,y,R)=>terra(x,y)===WALL&&giri.every(([c,s])=>terra(x+(R+1)*c,y+(R+1)*s)===WALL)&&!tribuna(x,y,R)&&!CASE.some(c=>Math.hypot(c[0]-x,c[1]-y)<R+7)&&!FONDI.some(f=>f.asse&&f.asse.some(p=>Math.hypot(p[0]-x,p[1]-y)<p[2]/2+R));
+  let piano=0;      // quota dell'ultimo oggetto posato: chi sta sul tetto parte da lì
+  const scrivi=(k,su,x,y,g,s,R)=>{ const f=forma(k), dove=fuori(x,y)>0?lontano:vicino, key=Math.floor(x/ZONA)+'|'+Math.floor(y/ZONA); if(!dove.has(key)) dove.set(key,new Forma()); const Z=dove.get(key);
+    /* sui pendii si appoggia al punto più basso sotto di sé: meglio un angolo interrato che uno per aria */
+    const z=h(x,y), b=Math.min(z,...giri.map(([c,w])=>h(x+R*.7*c,y+R*.7*w))); if(su<=0) piano=Math.max(b,z-1); M.compose(v.set(x,piano+su,-y),Q.setFromEuler(E.set(0,g,0)),S.set(s,s,s)); const q=.93+.14*r();
+    for(let i=0;i<f.p.length;i+=3){ v.fromArray(f.p,i).applyMatrix4(M); Z.p.push(v.x,v.y,v.z); Z.c.push(f.c[i]*q,f.c[i+1]*q,f.c[i+2]*q); } conta[k]=(conta[k]||0)+1; };
+  /* sta davanti a una stranezza grande, per chi arriva dalla pista? */
+  const copre=(x,y,R)=>viste.some(([x0,y0,ux,uy,l,w])=>{ const a=x-x0, b=y-y0, u=a*ux+b*uy; return u>5&&u<l&&Math.abs(a*uy-b*ux)<R+w*Math.max(.55,u/l); });
+
+  const grandi=[];
+  for(const [k,s,lato,d0,sc,g] of L.grandi){ const i=Math.round(s)%N, [x0,y0]=CL[i], [tx,ty]=TAN[i], R=PEZZI[k].r*sc; let x, y, d=d0; do{ x=x0-ty*lato*d; y=y0+tx*lato*d; d+=1; } while(!libero(x,y,R)&&d<d0+60);
+    scrivi(k,-.2,x,y,Math.atan2(ty,tx)+g,sc,R); pieni.push([x,y,R]); grandi.push([k,x,y,s]);
+    for(const m of [200,150,100,60]){ const [a,b]=CL[(i-m+N)%N], l=Math.hypot(x-a,y-b); viste.push([a,b,(x-a)/l,(y-b)/l,l,R*.8]); } }
+
+  const mazzo=L.mazzo.flatMap(([k,q])=>Array(q).fill(k)); let buffa=0, daFare=0;
+  /* STACCATE: da 130 m prima dell'ingresso di una curva (raggio sotto i 160 m) a 60 m dopo. Lì niente roba buffa né rossa, bianca o blu, che a colpo d'occhio somiglia a un cordolo o a un cartello: la stranezza slitta al primo posto tranquillo */
+  const curva=i=>Math.abs(CURV[(i+N)%N])>1/160, ingressi=[]; for(let i=0;i<N;i++) if(curva(i)&&!curva(i-1)) ingressi.push(i);
+  const staccata=i=>ingressi.some(e=>{ const m=(e-i+N)%N; return m<130||N-m<60; }), CALME=['balle','campo','filare','pascolo','gregge']; let calma=0, fatteBuffe=0;
+  for(const lato of [1,-1]) for(let s=20+(lato<0?L.passo/2:0);s<N-15;s+=L.passo*(.75+.5*r())){ const i=Math.round(s)%N, [x0,y0]=CL[i], [tx,ty]=TAN[i], nx=-ty*lato, ny=tx*lato;
+    let d=HALF; while(d<70&&terra(x0+nx*d,y0+ny*d)!==WALL) d+=.5; if(d>=70) continue; d+=1.8;
+    let k=mazzo[r()*mazzo.length|0]; if(++buffa%L.ogni===0) daFare++; const attento=staccata(i);
+    if(daFare&&!attento){ daFare--; k=L.buffe[fatteBuffe++%L.buffe.length]; } else if(attento&&!CALME.includes(k)&&k!=='formaggi') k=CALME[calma++%CALME.length];
+    /* a meno di 30 m da un cartello solo balle: deve vincere sempre lui */
+    if(BOARDS.some(b=>Math.hypot(b.x-x0,b.y-y0)<30)) k='campo';
+    const giro=Math.atan2(ty,tx)+(lato<0?PI:0), fatti=[]; let sotto=false;
+    for(const [t,u,w,g,z] of SCENE[k]){ const [kk,su]=t.split('@'), R=PEZZI[kk].r*z, x=x0+tx*u*lato+nx*(d+w), y=y0+ty*u*lato+ny*(d+w);
+      if(su){ if(sotto) scrivi(kk,+su,x,y,giro+g,z,0); continue; }
+      /* a valle della pista una casa sparirebbe dietro le gomme e resterebbe solo il tetto */
+      const ok=libero(x,y,R)&&!(PEZZI[kk].casa&&h(x,y)<h(x0+nx*d,y0+ny*d)-.4)&&!pieni.some(p=>Math.hypot(p[0]-x,p[1]-y)<(p[2]+R)*.8)&&!(PEZZI[kk].alto&&copre(x,y,R)); if(kk==='casetta') sotto=ok; if(!ok) continue; scrivi(kk,0,x,y,giro+g,z,R); fatti.push([x,y,R]); }
+    pieni.push(...fatti); }
+  /* di là dal bordo: campi veri, lì nessuno passa */
+  for(let k=0,n=0;n<L.lontani&&k<L.lontani*6;k++){ const j=r()*N|0, d=30+r()*130, l=r()<.5?1:-1, x=CL[j][0]-TAN[j][1]*l*d, y=CL[j][1]+TAN[j][0]*l*d, t=L.sparsi[r()*L.sparsi.length|0], R=PEZZI[t].r*1.3, g=r()*6; if(fuori(x,y)<3||PEZZI[t].alto&&copre(x,y,R)||pieni.some(p=>Math.hypot(p[0]-x,p[1]-y)<p[2]+R)) continue; scrivi(t,0,x,y,g,1.3,R); pieni.push([x,y,R]); n++; }
+  const gruppo=z=>{ const G=new T.Group(); for(const f of z.values()) G.add(f.pezzo(true)); return G; };
+  return {vicino:gruppo(vicino),lontano:gruppo(lontano),conta,grandi,staccata,occupato:(x,y,R)=>pieni.some(p=>Math.hypot(p[0]-x,p[1]-y)<p[2]+R)||copre(x,y,R)}; }
+
+/* Monta tutto nella scena S. Chi disegna chiama vista() a ogni fotogramma e metti() quando cambia l'ora */
+export function creaPaesaggio(S){
+  const L=luogoOra(); if(!L) return null;
+  const M=magliaIntorno(quote(L)), h=M.quota, A=arreda(L,h), G=new T.Group(), largo=new T.Group(), aria=new T.Group(), f=new Forma(); boschi(f,h,L.boschi); poggi(f,h);
+  largo.add(terraIntorno(M,L.campi),f.pezzo(false),A.lontano); G.add(A.vicino,largo,aria); S.add(G); S.fog=new T.Fog(0xffffff,1e5,1e6); let O=null;
+  const o={G,aria,largo,conta:A.conta,grandi:A.grandi, staccata:A.staccata,occupato:A.occupato,
+    metti(ora){ O=ora; for(const m of [...aria.children]){ aria.remove(m); m.geometry.dispose(); m.material.dispose(); } aria.add(cupola(O.cielo),nuvole(O.nubi,O===ORE.tramonto)); S.fog.color.set(O.foschia[0]); },
+    /* da terra (basso): cielo, nuvole e foschia. Dall'alto no: le nuvole starebbero davanti alla telecamera. Nel plastico resta solo il modellino con i suoi oggetti */
+    vista(pista,plast,basso){ G.visible=pista; largo.visible=!plast; aria.visible=basso; const n=basso&&pista; S.fog.near=n?O.foschia[1]:1e5; S.fog.far=n?O.foschia[2]:1e6; }};
+  return o; }
