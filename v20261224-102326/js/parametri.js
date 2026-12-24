@@ -57,6 +57,7 @@ export let P = {
   csAssist:0.6,                      // controsterzo assistito
   steerFade:30, wtScale:1, spinGuard:1, spinAngle:32,   // stile di guida: sterzo in velocità, peso dei trasferimenti, rete anti-testacoda
   sterzoLim:0, frenoSb:0, sbVel:100,   // spenti di serie, si provano dal selettore dei modelli di guida: sterzo a fondo = il massimo che le gomme davanti reggono; freno alla sbandata, graduale dal picco della gomma in su; sbVel = quanti gradi al secondo può cambiare il traverso (100 = libero)
+  gomma:'stradale', tWet:1,          // tipo di gomma montato (GOMME, più sotto) e quanto tiene sul bagnato rispetto a una stradale
   teMu:0.72, tePk:2, teSl:0.98         // terra battuta: grip rispetto all'asfalto, quanto si sposta il picco, aderenza in strisciamento
 };
 /* STILE DI GUIDA DI SERIE: i 14 cursori che scrive un modello di guida (gli stessi di BASE_GUIDA, più sotto), uguali per tutte le auto.
@@ -120,6 +121,7 @@ export const SL = [ // definizione dei cursori: [chiave, etichetta, min, max, pa
   ['combX','Spinta persa con la deriva',0,40,0.5,v=>v<=0?'spenta (com\'era)':v.toFixed(1)+' · al picco spinge il '+Math.round(100*Math.cos(Math.atan(v*P.tPeak*D2R)))+' %',0],
   ['spinG','Aderenza quando pattina in accelerazione',0.1,1,0.01,v=>Math.round(v*100)+' % del massimo',0],
   ['ghMu','Ghiaccio: grip rispetto all\'asfalto',0.03,0.5,0.01,v=>Math.round(v*100)+' %'+(v<0.08?': ghiaccio bagnato':v<=0.2?': ghiaccio vero':': finto, tiene'),7],
+  ['tWet','Bagnato: grip di questa gomma',0.3,1.3,0.01,v=>'× '+v.toFixed(2)+(v<0.9?': galleggia':''),7],
   ['teMu','Terra: grip rispetto all\'asfalto',0.05,1.5,0.01,v=>Math.round(v*100)+' %',7],
   ['tePk','Terra: picco spostato',0.5,5,0.1,v=>'× '+v.toFixed(1)+' di deriva',7],
   ['teSl','Terra: aderenza in strisciamento',0.1,1,0.01,v=>Math.round(v*100)+' % del picco',7],
@@ -291,7 +293,7 @@ export const CAR_KEYS=['car','wb','tr','mass','wf','izz','cgH',...RES_KEYS,...MO
    Restano visibili, nella macro categoria «Solo sviluppatore» del pannello: niente parametri nascosti.
    Tutto il resto (molle, barre, ammortizzatori, altezza, tamponi, camber, convergenza, ali, freni, rapporto finale, differenziale, aiuti)
    è assetto che il cliente potrà regolare. */
-export const SOLO_SVILUPPO=new Set(['muF','muR','loadSens','tGrip','tPeak','tSlide','tDrop','combX','spinG','ghMu','teMu','tePk','teSl',
+export const SOLO_SVILUPPO=new Set(['muF','muR','loadSens','tGrip','tPeak','tSlide','tDrop','combX','spinG','ghMu','tWet','teMu','tePk','teSl',
   'recF','recR','camS','ruoteV','mRuota','kPneu','bsIst','travF','travR','estF','estR','wb','tr','mass','wf','cgH','aria','rotola','awdF','aeroE',
   'turbo','tuQ','tuGiri','tuPien','tuT','tuB','tuGiu','tuFis','tuHz','tuSpo','tuSof','tuNota','tuDur','tuSfa','tuSfaHz','tuPic','tu2','tu2C','scQ','scF','scSec','scRit','cMax','cGiri','cBassi','cAlti','rpmMax','fMot','jMot','nM','rRuota','rend','cambT','frizG','jRuo','lockG','lockT','absL','handG',
   'steerFade','sterzoLim','frenoSb','sbVel','wtScale','spinGuard','spinAngle','absHz']);
@@ -321,7 +323,7 @@ export const STYLES={ // preimpostazioni dello stile di guida: valori espliciti,
    davanti  quota·a = μ·(peso davanti + a·h/passo)     dietro  (1−quota)·a = μ·(peso dietro − a·h/passo)
    È una stima sul dritto (non conta la sensibilità al carico). lim = Infinity: quell'assale non si blocca mai */
 export function bloccaggio(){
-  const k=P.wtScale*P.cgH/P.wb, mF=P.muF*P.tGrip*P.surface, mR=P.muR*P.tGrip*P.surface, dF=P.bias-mF*k, dR=1-P.bias+mR*k;
+  const k=P.wtScale*P.cgH/P.wb, mF=P.muF*P.tGrip*fondo(), mR=P.muR*P.tGrip*fondo(), dF=P.bias-mF*k, dR=1-P.bias+mR*k;
   return {ant:dF>0?mF*P.wf/dF:Infinity, post:dR>0?mR*(1-P.wf)/dR:Infinity};
 }
 export const PRESETS = {
@@ -385,7 +387,7 @@ export const CARS={
     sopra:[[2.12,1.86,-.68,-.48,'#ffa02a'],[2.12,1.86,.48,.68,'#ffa02a'],[.70,-1.80,-.42,-.37,'#16171a'],[.70,-1.80,.37,.42,'#16171a'],[-2.05,-2.40,-.40,.40,'#16171a'],[-2.12,-2.42,-.24,.24,'#b8bdc4']]},
   /* Seven 620R: 2 litri col compressore, 310 CV per 600 kg. Cambio sequenziale a sei marce.
      Gomme dietro +18% e ruote posteriori chiuse di 0,20°: a Lorenzo era «molto molto nervosa». Con il +12% il retro partiva nella metà delle prove, ora in una su cinque */
-  catorcham:{name:'Catorcham',gomme:[[185,55,13],[215,55,13]],largaVera:1.47,detto:'Seicento chili con trecentodieci cavalli: più che guidarla, la si convince.',L:2.25,T:1.35,larghe:1.18,
+  catorcham:{gomma:'semi',name:'Catorcham',gomme:[[185,55,13],[215,55,13]],largaVera:1.47,detto:'Seicento chili con trecentodieci cavalli: più che guidarla, la si convince.',L:2.25,T:1.35,larghe:1.18,
     set:{mRuota:20,kPneu:190000,mass:680,aria:0.58,rotola:1.5,wf:0.49,cgH:0.40,cMax:297,cGiri:7300,cBassi:0.55,cAlti:0.92,rpmMax:8000,fMot:0.18,nM:6,r1:2.18,r2:1.68,r3:1.37,r4:1.15,r5:1.00,r6:0.87,rFin:3.60,rRuota:0.28,rend:0.90,cambT:0.12,frizG:4500,jMot:0.06,jRuo:0.6,diffL:0.50,drive:'rwd'},
     fabbrica:{scQ:1.4,scF:1.1,scSec:0.8,scRit:0,springF:46000,springR:42000,arbF:40000,arbR:0,dampF:3400,dampR:3200,clr:0.20,travF:0.20,travR:0.20,estF:0.035,estR:0.041,bsLF:0.05,bsLR:0.05,bsKF:70000,bsKR:70000,tGrip:1.42,tPeak:8,brkP:1.8,bias:0.66,camF:-2,camR:-1.5,convR:0.20,teMu:0.62},
     ovF:0.82,ovR:0.50,wid:1.36,col:'#1f7a3a',acc:'#ffd23f',roof:'#16171a',sh:0.46,cabL:0.95,cabH:0.2,cabX:-0.62,cabW:1.0,style:'catorcham',archi:[{stretto:1,alto:.035,basso:.5,col:'#ffd23f'},{alto:.05}],
@@ -408,7 +410,7 @@ export const CARS={
     ovF:1.12,ovR:1.20,wid:1.80,col:'#5b6a2e',acc:'#c9b77c',roof:'#5b6a2e',sh:0.54,cabL:1.95,cabH:0.46,cabX:-0.45,cabW:1.40,style:'generale',evita:[[8,42,'#2f6fe0'],[60,175,'#ffd23f']],
     sopra:[[1.84,1.24,-.21,-.08,'#16171a'],[1.84,1.24,.08,.21,'#16171a'],[2.58,2.46,-.72,.72,'#16171a'],[-2.50,-2.62,-.72,.72,'#16171a'],...FILETTI,TONDO,...SETTE]},
   /* Sport-prototipo chiuso LMP2 (Oreca 07, 2017-2020): V8 aspirato da 603 CV per 930 kg. Carico e posizione dalla scheda di un LMP2 chiuso del 2011 in configurazione da carico alto */
-  orecchia:{name:'Orecchietta',gomme:[[300,32.1,18],[310,40.8,18]],largaVera:1.895,detto:'Seicento cavalli sotto un coperchio. Già piano sta incollata, forte l\'aria la schiaccia a terra: più vai veloce, più tiene.',L:3.0,T:1.56,larghe:1.12,ali:true,
+  orecchia:{gomma:'slick',name:'Orecchietta',gomme:[[300,32.1,18],[310,40.8,18]],largaVera:1.895,detto:'Seicento cavalli sotto un coperchio. Già piano sta incollata, forte l\'aria la schiaccia a terra: più vai veloce, più tiene.',L:3.0,T:1.56,larghe:1.12,ali:true,
     set:{mRuota:30,kPneu:300000,mass:1010,aria:0.24,rotola:4,aeroE:6,wf:0.47,cgH:0.30,cMax:556,cGiri:7000,cBassi:0.55,cAlti:0.86,rpmMax:9000,fMot:0.15,nM:6,r1:4.10,r2:2.89,r3:2.23,r4:1.81,r5:1.50,r6:1.25,rFin:3.00,rRuota:0.345,rend:0.90,cambT:0.05,frizG:5000,jMot:0.06,jRuo:1.0,diffL:0.50,drive:'rwd'},
     fabbrica:{scQ:1.3,scF:1.1,scSec:0.8,scRit:0,springF:85000,springR:90000,arbF:50000,arbR:10000,dampF:5800,dampR:6000,clr:0.08,travF:0.08,travR:0.08,estF:0.025,estR:0.025,bsLF:0.03,bsLR:0.03,bsKF:200000,bsKR:200000,tGrip:1.55,tPeak:7.5,brkP:3.0,bias:0.66,camF:-2.5,camR:-1.5,convR:0.10,teMu:0.50,alaF:0.84,alaR:1.12},
     ovF:0.95,ovR:0.80,wid:1.86,col:'#5b2fb0',acc:'#c6f135',roof:'#16171a',sh:0.40,cabL:1.6,cabH:0.4,cabX:0.1,cabW:1.0,style:'orecchia',archi:[{fuori:.22,alto:.05,basso:.10},{fuori:.19,alto:.05,basso:.05,gonna:.40}],
@@ -447,7 +449,7 @@ export const CARS={
     sopra:[[[.81,-.70],[.27,-.56],[.27,.56],[.81,.70],'#1d2737'],[-.02,-1.06,-.56,.56,'#16171a'],[[-1.34,-.56],[-1.68,-.62],[-1.68,.62],[-1.34,.56],'#1d2737'],[1.15,1.00,-.33,-.10,'#16171a'],[1.15,1.00,.10,.33,'#16171a'],[[1.98,-.36],[1.92,-.70],[1.78,-.78],[1.90,-.36],'#fff6d8'],[[1.98,.36],[1.92,.70],[1.78,.78],[1.90,.36],'#fff6d8'],[-1.78,-1.86,-.72,-.38,'#d8322b'],[-1.78,-1.86,.38,.72,'#d8322b']]},
   /* Cinghiale: Ford F-150 Raptor R portato all'assurdo. V8 5.2 col compressore: la vera ha 720 CV e 868 N·m (640 lb-ft), qui 800 CV come da ordine; 4,10 al ponte è il dato vero.
      Accorciato rispetto al vero (passo 3,69 → 3,45). Ruote da 40 pollici su cerchi da 18: 343/81,5 R18. Rapporti: otto marce su dieci del cambio vero, a memoria. Stimati: baricentro, sospensioni, aria */
-  cinghiale:{name:'Cinghiale',gomme:[[343,81.5,18],[343,81.5,18]],largaVera:2.20,detto:'Tre tonnellate, ottocento cavalli, zero predatori naturali. I cordoli li mangia, le buche non le ha mai viste. In curva ricordati che sei alto due metri e mezzo.',L:3.45,T:1.90,larghe:1.14,
+  cinghiale:{gomma:'terra',name:'Cinghiale',gomme:[[343,81.5,18],[343,81.5,18]],largaVera:2.20,detto:'Tre tonnellate, ottocento cavalli, zero predatori naturali. I cordoli li mangia, le buche non le ha mai viste. In curva ricordati che sei alto due metri e mezzo.',L:3.45,T:1.90,larghe:1.14,
     set:{mRuota:75,kPneu:330000,mass:3075,aria:1.20,rotola:12,wf:0.55,cgH:1.20,cMax:967,cGiri:4200,cBassi:0.62,cAlti:0.83,rpmMax:7000,fMot:0.07,nM:8,r1:4.70,r2:2.99,r3:2.15,r4:1.77,r5:1.52,r6:1.28,r7:1.00,r8:0.85,rFin:4.10,rRuota:0.49,rend:0.80,cambT:0.20,frizG:2600,jMot:0.30,jRuo:6.0,diffL:0.55,drive:'awd',awdF:0.40},
     fabbrica:{scQ:1.3,scF:1.4,scSec:0.35,scRit:0,springF:32000,springR:27000,arbF:42000,arbR:6000,dampF:3000,dampR:2600,clr:0.42,travF:0.50,travR:0.50,estF:0.30,estR:0.32,bsLF:0.12,bsLR:0.12,bsKF:160000,bsKR:160000,tGrip:0.75,tPeak:12,brkP:1.1,bias:0.80,camF:-0.5,camR:0,convR:0.50,teMu:0.98,tePk:1.6},
     ovF:0.88,ovR:1.05,wid:1.96,col:'#d2a659',acc:'#16171a',roof:'#16171a',sh:1.00,cabL:1.5,cabH:0.55,cabX:0.1,cabW:1.7,style:'cinghiale',archi:[{fuori:.03,alto:.11,col:'#1b1c20',quadro:1.10,basso:.12},{fuori:.03,alto:.11,col:'#1b1c20',quadro:1.10,basso:.12}],
@@ -532,14 +534,14 @@ export const carPreset=k=>{ const C=CARS[k]; return {car:k, wb:C.L, tr:C.T, izz:
    tSlide e tDrop (come la gomma molla) e il grip dietro vengono invece dallo stile di guida che hai scelto, riconosciuto dal grip davanti muF */
 export const larghe=k=>CARS[k]&&CARS[k].larghe||1, conLarghe=(muR,k)=>larghe(k)===1?muR:Math.round(muR*larghe(k)*1e4)/1e4;
 /* lo stile di guida per l'auto che stai guidando: uguale per tutte, tranne chi ha le gomme dietro più larghe */
-export const stile=n=>({...STYLES[n],muR:conLarghe(STYLES[n].muR,P.car)});
+export const stile=n=>({...STYLES[n],muR:conLarghe(STYLES[n].muR,P.car),...conGomma({tSlide:STYLES[n].tSlide,tDrop:STYLES[n].tDrop})});
 /* i valori di un modello di guida per l'auto che stai guidando, e quale modello corrisponde ai cursori di adesso (null = regolati a mano) */
-export const guidaVal=n=>{ const {detto,...v}=GUIDE[n]; return {...v,muR:conLarghe(v.muR,P.car)}; };
+export const guidaVal=n=>{ const {detto,...v}=GUIDE[n]; return {...v,muR:conLarghe(v.muR,P.car),...conGomma({tSlide:v.tSlide,tDrop:v.tDrop})}; };
 export const guidaAttiva=()=>Object.keys(GUIDE).find(n=>{ const v=guidaVal(n); return Object.keys(v).every(k=>Math.abs(P[k]-v[k])<1e-6); })||null;
 /* il turbo è motore, ma sta tra le chiavi dell'assetto perché così si salva di serie auto per auto, come le molle */
 export const TURBO_KEYS=['turbo','tuQ','tuGiri','tuPien','tuT','tuB','tuGiu','tuFis','tuHz','tuSpo','tuSof','tuNota','tuDur','tuSfa','tuSfaHz','tuPic','tu2','tu2C'];
 export const SCOPPI_KEYS=['scQ','scF','scSec','scRit'];
-export const FAB_KEYS=['springF','springR','arbF','arbR','dampF','dampR','clr','travF','travR','estF','estR','bsLF','bsLR','bsKF','bsKR','tGrip','tPeak','brkP','bias','camF','camR','recF','recR','convF','convR','ack','teMu','tePk','alaF','alaR',...TURBO_KEYS,...SCOPPI_KEYS];
+export const FAB_KEYS=['springF','springR','arbF','arbR','dampF','dampR','clr','travF','travR','estF','estR','bsLF','bsLR','bsKF','bsKR','tGrip','tPeak','brkP','bias','camF','camR','recF','recR','convF','convR','ack','tWet','teMu','tePk','alaF','alaR',...TURBO_KEYS,...SCOPPI_KEYS];
 export const CHIAVI_GIOCO=Object.keys(DEF).filter(k=>typeof DEF[k]==='number'&&k!=='surface'&&!CAR_KEYS.includes(k)&&!FAB_KEYS.includes(k)&&!CHIAVI_GUIDA.includes(k));
 export const BASE_GIOCO=Object.fromEntries(CHIAVI_GIOCO.map(k=>[k,DEF[k]]));
 /* l'assetto di serie che Lorenzo ha salvato dal gioco (assetti_serie.js) prende il posto di quello scritto qui sopra; quello scritto resta in fabbricaCodice */
@@ -551,7 +553,7 @@ export function metteSerie(k,valori){ if(k==='base'){ for(const q of FAB_KEYS) D
 for(const [k,v] of Object.entries(ASSETTI_SERIE)) metteSerie(k,v&&v.valori);
 if(ASSETTI_SERIE.base) for(const q of FAB_KEYS) P[q]=DEF[q];
 export function fabbrica(k,muF=DEF.muF){ const C=CARS[k]; if(!C||!C.fabbrica) return null; const s=Object.values(STYLES).find(s=>Math.abs(s.muF-muF)<1e-6);
-  return {...BASE_ASSETTO, ...C.fabbrica, ...(s?{muF:s.muF,muR:conLarghe(s.muR,k),tSlide:s.tSlide,tDrop:s.tDrop}:{})}; }
+  return {...BASE_ASSETTO, gomma:gommaSerie(k), ...C.fabbrica, ...(s?{muF:s.muF,muR:conLarghe(s.muR,k),tSlide:s.tSlide,tDrop:s.tDrop}:{})}; }
 
 export const DT = 1/240;                          // passo fisso della simulazione
 
@@ -572,12 +574,32 @@ export function tyre(alpha,terra){
    Sono stime ragionevoli per una gomma stradale sportiva, non misure: per questo c'è il cursore "Quanto la gomma sente il camber" */
 export const gripCamber=(gr,lato)=>Math.max(0.4,1+P.camS*(0.024*gr*lato-0.0048*gr*gr));
 export const SPINTA_CAMBER=0.1;      // una ruota che pende tira da quella parte, come una moto in piega: 1 grado di camber vale 0,1 gradi di deriva
-export const TYRES={ // tipi di gomma pronti
-  'Slick':       {tGrip:1.65,tPeak:4.5,tSlide:0.55,tDrop:2.5},
-  'Semi-slick':  {tGrip:1.48,tPeak:6,  tSlide:0.65,tDrop:6},
-  'Sportive':    {tGrip:1.25,tPeak:7,  tSlide:0.70,tDrop:12},
-  'Stradali':    {tGrip:1.10,tPeak:9.5,tSlide:0.86,tDrop:20},
+/* TIPI DI GOMMA (24 dicembre 2026, scelti con Lorenzo). Sono MOLTIPLICATORI sulla gomma di serie dell'auto, non valori fissi: così una Due Cavilli con le slick
+   resta una Due Cavilli. Montandone una si muovono i cursori che si vedono: grip, picco, strisciamento, distacco, terra, bagnato.
+   L'ordine di grip viene da misure pubblicate (ricerche/2026-12-24_gomme_fonti.md); i valori precisi sono stime. Slick e semi-slick sono più dolci della prima proposta (Lorenzo:
+   «va bene che sgancino di colpo e dopo siano più scivolose, ma non troppissimo»). La tassellata molla piano ed è l'unica che guadagna sulla terra.
+   Ogni auto ha il suo tipo di serie (gomma: in CARS, se manca è stradale) e con quello i suoi numeri NON cambiano: contano i rapporti tra un tipo e l'altro */
+export const GOMME={
+  stradale:{nome:'Stradale',  tGrip:1,   tPeak:1,   tSlide:1,   tDrop:1,   teMu:1,   tWet:1,   detto:'avvisa prima di mollare e va bene ovunque'},
+  semi:    {nome:'Semi-slick',tGrip:1.10,tPeak:.90, tSlide:.975,tDrop:.72, teMu:.85, tWet:.93, detto:'tiene di più e risponde prima, avvisa un po\' meno'},
+  slick:   {nome:'Slick',     tGrip:1.20,tPeak:.80, tSlide:.945,tDrop:.52, teMu:.70, tWet:.75, detto:'tiene moltissimo sull\'asciutto, poi molla in fretta; sul bagnato e sulla terra è un guaio'},
+  terra:   {nome:'Tassellata',tGrip:.88, tPeak:1.30,tSlide:1.02,tDrop:1.2, teMu:1.30,tWet:.97, detto:'morbida e tollerante sull\'asfalto, morde sulla terra'},
 };
+export const KG=['tGrip','tPeak','tSlide','tDrop','teMu','tWet'], TETTO={tSlide:.97,tDrop:35,teMu:1.1};
+export const gommaSerie=k=>CARS[k]&&CARS[k].gomma||'stradale';
+const rapporto=(k,car,tipo)=>GOMME[tipo][k]/GOMME[gommaSerie(car)][k];
+/* da valori di serie a valori con la gomma montata. Con quella di serie non tocca niente, nemmeno l'ultima cifra */
+export function conGomma(v,car=P.car,tipo=P.gomma){ if(tipo===gommaSerie(car)||!GOMME[tipo]) return v; const o={...v};
+  for(const k of KG) if(k in v){ const x=v[k]*rapporto(k,car,tipo); o[k]=Math.round(Math.min(x,Math.max(TETTO[k]??Infinity,v[k]))*1e3)/1e3; } return o; }
+/* il contrario: quanto varrebbero con la gomma di serie. Serve a «Salva di serie», se no salvando con le slick montate l'auto le avrebbe contate due volte. serie = i valori di partenza */
+export function senzaGomma(v,serie,car=P.car,tipo=P.gomma){ if(tipo===gommaSerie(car)||!GOMME[tipo]) return v; const o={...v}, m=conGomma(serie,car,tipo);
+  for(const k of KG) if(k in v) o[k]=Math.abs(v[k]-m[k])<1e-9?serie[k]:Math.round(v[k]/rapporto(k,car,tipo)*1e3)/1e3; return o; }
+/* i sei valori che un tipo di gomma dà all'auto di adesso, e il montaggio vero e proprio */
+export function valoriGomma(tipo){ const s=fabbrica(P.car,P.muF)||DEF, g=guidaAttiva(), st=g?GUIDE[g]:Object.values(STYLES).find(q=>Math.abs(q.muF-P.muF)<1e-6)||DEF;
+  return conGomma({...Object.fromEntries(KG.map(k=>[k,s[k]??DEF[k]])),tSlide:st.tSlide,tDrop:st.tDrop},P.car,tipo); }
+export function mettiGomma(tipo){ if(!GOMME[tipo]) return; const v=valoriGomma(tipo); P.gomma=tipo; Object.assign(P,v); }
+/* il fondo per la gomma: asciutto 1; bagnato e ghiaccio il loro grip, per quanto se la cava lì questa gomma */
+export const fondo=()=>P.surface<1?P.surface*P.tWet:P.surface;
 
 /* =====================================================================
    COLPI SOTTO L'AUTO: da quale velocità verticale (m/s) scatta ogni livello

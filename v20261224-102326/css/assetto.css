@@ -1,0 +1,20 @@
+/* IL FOGLIO DELL'ASSETTO (js/cliente/assetto.js): la stessa carta da comanda della pausa, nei menu e in pista. Si scorre la parte in mezzo, titolo e tasti restano fermi */
+#assF{position:fixed;inset:0;z-index:55;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#0d0a0cb0}
+#assF *{box-sizing:border-box}
+#assF section{width:min(100%,620px);max-height:100%;display:flex;flex-direction:column;background:#fbf3df;color:#24150f;border-radius:4px;box-shadow:0 18px 50px #000a;font:400 16px/1.35 "American Typewriter",Rockwell,"Roboto Slab",serif}
+#assF h1{position:static;width:auto;height:auto;overflow:visible;clip-path:none;flex:none;margin:0;padding:11px 16px 9px;border:6px solid #c4c2b6;background:repeating-linear-gradient(#262626 0 1px,#1b1b1b 2px 4px,#101010 5px,#020202 5px 6px);color:#fffaf0;font:400 24px/1.1 Bacheca,Futura,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+#assF p{margin:10px 0 0}#assF .aN{flex:none;margin:10px 18px 0;font-size:15px}
+#assF button{text-align:center;min-height:44px;padding:4px 12px;border:3px solid #2a1f1b;border-radius:10px;background:#f6ecd8;color:#22160f;font:400 15px/1.1 Bacheca,Futura,sans-serif;letter-spacing:.03em;text-transform:uppercase;box-shadow:0 3px 0 #2a1f1b;touch-action:manipulation;cursor:pointer}
+#assF button:active{transform:translateY(2px);box-shadow:0 1px 0 #2a1f1b}#assF button[aria-pressed=true]{background:#ffc044}#assF .p{background:#66e6df}
+#assF :focus-visible{outline:4px solid #ff6a45;outline-offset:2px}
+#assF .aL{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 18px 12px;border-bottom:2px solid #d8c9ae}#assF .aL button{min-height:40px;padding:3px 1px;font-size:13px}
+#assF .aR{flex:1 1 auto;min-height:90px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 18px 14px}
+#assF .aV{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:9px 0 8px;border-bottom:1px solid #d8c9ae}#assF .aV b{font-weight:600}#assF .aV output{font-weight:600;color:#5b4a3c;text-align:right}#assF .aV.mia output{color:#b3261e}
+#assF .aV input{grid-column:1/3;width:100%;height:36px;margin:0;accent-color:#d9482b;touch-action:pan-y}#assF .aV small{grid-column:1/3;font-size:14px;color:#5b4a3c}
+#assF .aG{display:grid;width:100%;margin-top:11px;padding:9px 12px;gap:4px;text-align:left}#assF .aG small{font:400 14px/1.3 "American Typewriter",Rockwell,"Roboto Slab",serif;text-transform:none;letter-spacing:0}
+#assF .aS{display:flex;gap:9px;align-items:center;margin-top:12px}#assF .aS b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#assF .aS input{flex:1;min-width:0;height:44px;padding:0 10px;border:2px solid #2a1f1b;border-radius:8px;background:#fff;color:#24150f;font:400 16px "American Typewriter",Rockwell,serif;-webkit-user-select:text;user-select:text}
+#assF .aM{padding:8px 10px;background:#ffe7a8;border-radius:6px}
+#assF .aB{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 18px 16px;border-top:2px solid #d8c9ae}
+#assF .aB.tre{grid-template-columns:1fr 1fr 1fr}#assF .aB.tre button{padding:4px 5px;font-size:14px}
+@media(max-height:500px){#assF section{width:min(100%,780px)}#assF h1{padding:5px 14px 4px;font-size:18px}#assF .aN{margin-top:5px;font-size:13.5px}#assF .aL{grid-template-columns:repeat(8,1fr);gap:6px;padding:6px 18px 8px}#assF .aL button{font-size:12px}#assF .aB{grid-template-columns:repeat(4,1fr);padding:7px 18px 10px}#assF .aB button{font-size:12px;padding:3px 5px}}
+#assF .aV .aC{grid-column:1/3;margin:7px 0 6px}#assF .aG .aT{font-weight:600;color:#5b4a3c}

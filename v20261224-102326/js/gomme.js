@@ -1,6 +1,6 @@
 /* =====================================================================
    IL DISEGNO DELLE GOMME (voce 74, 24 dicembre 2026)
-   Quattro battistrada da scegliere nel pannello, sotto i cerchi. È SOLO ESTETICA: il grip non lo sa.
+   Quattro battistrada da scegliere nel pannello, sotto i cerchi. Il disegno segue il tipo montato (P.gomma): quanto tiene lo decide GOMME in parametri.js.
    Slick = la gomma di sempre, fatta in carrozzeria.js, identica a prima. Qui ci sono le altre tre.
 
    Il problema da risolvere non è disegnarle ferme, è farle girare. Una gomma a 100 km/h fa circa 14 giri al secondo e lo schermo mostra 60 immagini al secondo:
@@ -13,8 +13,8 @@
 export const BATTISTRADA={
   slick:{nome:'Slick',detto:'liscia, da pista asciutta: tutta gomma a terra'},
   semi:{nome:'Semi-slick',detto:'quasi liscia, con un solco sottile al centro e tagli lunghi a fiamma'},
-  stradale:{nome:'Stradale',detto:'scolpita: scanalature per l\'acqua e intagli sulle spalle'},
-  terra:{nome:'Tutti i terreni',detto:'tasselli grossi in rilievo, per terra e neve'},
+  stradale:{nome:'Stradale',detto:'tre solchi per l\'acqua e taglietti fitti, da tutti i giorni'},
+  terra:{nome:'Tassellata',detto:'tasselli grossi in rilievo, per terra e neve'},
 };
 export const battistradaValido=k=>Object.hasOwn(BATTISTRADA,k)?k:'slick';
 export const MOSSA=12;
@@ -30,18 +30,27 @@ export function disegnaGomma({w,r,rc},tipo,corsa,{pezzo,tinta}){
   const media=(a,b,k)=>[16,8,0].reduce((s,x)=>s|Math.round((a>>x&255)*(1-k)+(b>>x&255)*k)<<x,0);
   /* rettangolo piatto sul battistrada, da u0 a u1 lungo il giro, da z0 a z1 di traverso; sb = quanto è inclinato; su = quanti strati sopra la gomma */
   const piatto=(i,u0,u1,z0,z1,col,sb=0,su=2)=>quad([P(i,u0,r+su*SU,z0),P(i,u1,r+su*SU,z0),P(i,u1+sb,r+su*SU,z1),P(i,u0+sb,r+su*SU,z1)],[0,0,(z0+z1)/2],col);
-  const giro=(z0,z1,col,su=2)=>{ for(let i=0;i<N;i++) piatto(i,0,1,z0,z1,col,0,su); }, solco=(z,largo)=>giro((z-largo/2)*T,(z+largo/2)*T,TAGLIO);
 
-  if(tipo==='semi'){      /* quasi liscia, come le semi-slick vere: un solco sottile al centro e tagli lunghi di sbieco «a fiamma» (punta verso il centro, pancia, coda sulla spalla).
-                             I due lati sono sfalsati di mezzo passo. In corsa i tagli diventano una fascia appena più scura */
-    giro(-T,T,GOMMA,1); solco(0,.09);
-    const F=(i,u,z)=>P(i,u,r+2*SU,z*T);
-    for(const s of [-1,1]) if(corsa) giro(s*.3*T,s*T,media(GOMMA,TAGLIO,.14)); else for(let i=s>0?0:1;i<N;i+=2){ const d=[0,0,s*.6*T], [p,a,b,c,e]=[F(i,.02,s*.2),F(i,.34,s*.62),F(i,.62,s*.52),F(i,.84,s),F(i,1,s)];
-      pezzo.tri(p,a,b,d,tn(TAGLIO)); quad([a,c,e,b],d,TAGLIO); }
+  /* attrezzi per disegnare direttamente sulla gomma liscia (semi-slick e stradale): filo = solco lungo il giro, taglio = intaglio di traverso */
+  const NERISSIMO=0x030304, Q=(i,u,z)=>P(i,u-i,r+SU,z*T);
+  const filo=(z,largo)=>{ for(let i=0;i<N;i++) piatto(i,0,1,(z-largo/2)*T,(z+largo/2)*T,NERISSIMO,0,1); };
+  /* un taglio è una linea spezzata di punti [posizione lungo il giro in spicchi, z, mezza larghezza]. Si divide da sola ai confini degli spicchi, se no taglierebbe dritto dentro la gomma */
+  const taglio=(pts,s)=>{ for(let k=0;k+1<pts.length;k++){ const A=pts[k], B=pts[k+1], at=t=>A.map((v,j)=>v+(B[j]-v)*t), dove=[0];
+    for(let n=Math.ceil(A[0]+1e-6);n<B[0]-1e-6;n++) dove.push((n-A[0])/(B[0]-A[0]));
+    dove.push(1);
+    for(let q=0;q+1<dove.length;q++){ const a=at(dove[q]), b=at(dove[q+1]), i=Math.floor((a[0]+b[0])/2); quad([Q(i,a[0]-a[2],s*a[1]),Q(i,a[0]+a[2],s*a[1]),Q(i,b[0]+b[2],s*b[1]),Q(i,b[0]-b[2],s*b[1])],[0,0,s*.5*T],NERISSIMO); } } };
+
+  if(tipo==='semi'){      /* SCELTA DA LORENZO tra tre versioni (24 dicembre): fiamme lunghe. Il battistrada resta quello tondo e liscio della slick, senza faccette: sopra ci sono solo
+                             un solco sottile al centro e i tagli curvi che dal centro arrivano alla spalla, sfalsati tra i due lati. In corsa resta il solco: i tagli, sottili, girando spariscono */
+    filo(0,.05);
+    if(!corsa) for(const s of [-1,1]) for(let i=s>0?.62:0,n=0;n<16;n++,i+=N/16) taglio([[i,.16,.01],[i+.55,.42,.07],[i+.8,.72,.08],[i+.95,1,.06]],s);
     return r; }
-  if(tipo==='stradale'){  /* tre solchi equidistanti, nervature intere, lamelle sottili a V sulle spalle e sulle nervature. In corsa le lamelle diventano due fasce un po' più scure */
-    giro(-T,T,GOMMA,1); for(const z of [-.5,0,.5]) solco(z,.17);
-    for(const s of [-1,1]) if(corsa) giro(s*.66*T,s*T,media(GOMMA,TAGLIO,.35)); else for(let i=0;i<N;i++){ piatto(i,.1,.3,s*.66*T,s*T,TAGLIO,.3); if(i%2) piatto(i,.2,.32,s*.14*T,s*.36*T,TAGLIO,.25); }
+  if(tipo==='stradale'){  /* SCELTA DA LORENZO (24 dicembre, «deve essere ancora più stradale»): tre solchi e taglietti fitti, 40 per spalla, uno lungo e uno corto, sulla gomma tonda e liscia.
+                             Al centro lamelle di sbieco che partono una dal solco di mezzo e una da quello di fuori. In corsa restano i tre solchi */
+    for(const z of [-.5,0,.5]) filo(z,.11);
+    if(!corsa) for(const s of [-1,1]) for(let n=0;n<2*N;n++){ const i=n/2+(s>0?.25:0);
+      if(n%2){ taglio([[i,.6,.024],[i+.14,.8,.04],[i+.2,1,.04]],s); taglio([[i,.06,.028],[i+.26,.3,.016]],s); }
+      else { taglio([[i+.12,.76,.024],[i+.2,1,.036]],s); taglio([[i,.24,.016],[i+.24,.45,.028]],s); } }
     return r; }
   /* TUTTI I TERRENI (rifatta il 24 dicembre: i primi tasselli sembravano mattoni appoggiati). La gomma liscia sotto è più bassa e i tasselli arrivano al raggio vero,
      così tocca terra dove deve. Ogni tassello è PIANTATO: la sua base sta qualche millimetro dentro la gomma, quindi non resta mai aria sotto. Altezza legata al raggio:

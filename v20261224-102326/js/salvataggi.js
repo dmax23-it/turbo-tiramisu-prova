@@ -1,5 +1,5 @@
 import { stato, $ } from './stato.js';
-import { P, DEF, DISEGNO, MOT_KEYS, RES_KEYS, CARS, FAB_KEYS, TURBO_KEYS, SCOPPI_KEYS, fabbrica, larghe, conLarghe, CHIAVI_GUIDA, guidaAttiva, guidaVal } from './parametri.js';
+import { P, DEF, DISEGNO, MOT_KEYS, RES_KEYS, CARS, FAB_KEYS, TURBO_KEYS, SCOPPI_KEYS, fabbrica, larghe, conLarghe, CHIAVI_GUIDA, guidaAttiva, guidaVal, GOMME, gommaSerie } from './parametri.js';
 import { PISTE } from './piste.js';
 import { GARA } from './gara.js';
 import { RIAVV } from './riavvolgi.js';
@@ -12,7 +12,6 @@ import { TASTI, LEVETTA } from './tasti.js';
 import { POSTI, leggiPosti } from './riquadri.js';
 import { LUCE } from './vista3d.js';
 import { sceltaLetta } from './cerchi.js';
-import { battistradaValido } from './gomme.js';
 import { vistaDiSerie, seguiSerie } from './regolazioni.js';
 import { FUMO, SEGNI, showF, showV, showG, showA, showL } from './vista2d.js';
 
@@ -37,6 +36,7 @@ export const pickP=o=>{const r={}; for(const k in DEF) if(o&&k in o&&typeof o[k]
   if('tc' in r&&!('tcCurva' in r)) r.tcCurva=DEF.tcCurva;       // salvati prima della priorità alla curva: la prendono accesa, il cursore si vede negli aiuti alla guida
   if('springF' in r){ const f=CARS[r.car]&&CARS[r.car].fabbrica||{}; for(const k of [...TURBO_KEYS,...SCOPPI_KEYS]) if(!(k in r)) r[k]=f[k]??DEF[k]; }       // salvati prima del turbo: ogni auto prende il suo
   if('springF' in r) for(const k of ['convF','convR','ack','camF','camR','recF','recR','camS','alaF','alaR']) if(!(k in r)) r[k]=DEF[k];       // assetti salvati prima di camber, convergenza, Ackermann e ali
+  if('springF' in r){ if(!('tWet' in r)) r.tWet=1; if(!GOMME[r.gomma]) r.gomma=gommaSerie(r.car); }       // salvati prima dei tipi di gomma: quella di serie dell'auto, coi loro numeri
   if(r.car==='dieta') Object.assign(r,{car:'delizia_integrale',wb:2.48,tr:1.50});       // la Dieta Integrale non c'è più (23 dicembre 2026): si riparte sulla Delizia, che ha la sua meccanica
   /* salvati col motore piano (tolto il 24 dicembre 2026): lo stile di guida era tarato per quello, quindi si prende quello di serie. Auto e assetto restano i tuoi */
   if(o&&o.fis3d===0) for(const k of CHIAVI_GUIDA) if(k in r) r[k]=k==='muR'?conLarghe(DEF.muR,r.car):DEF[k];
@@ -61,7 +61,7 @@ const GOMMA=['muR','tSlide','tDrop'], TUTTE=['muF',...FAB_KEYS,...GOMMA];
 const cassetto=k=>CARS[k]&&CARS[k].fabbrica?k:'tuo';
 export function cambiaAuto(q,rimetti=false){ if(rimetti||q.car&&q.car!==P.car) stato.cerchio=null;      // auto nuova, cerchio suo
   const guida=guidaAttiva(), da=cassetto(P.car), a=cassetto(q.car||P.car);
-  if(da!==a){ const A=stato.assetti, s=A[a]||fabbrica(a,P.muF)||DEF, nudo=P.muR/larghe(P.car); A[da]=Object.fromEntries(TUTTE.map(k=>[k,P[k]]));
+  if(da!==a){ const A=stato.assetti, s=A[a]||fabbrica(a,P.muF)||DEF, nudo=P.muR/larghe(P.car); A[da]={...Object.fromEntries(TUTTE.map(k=>[k,P[k]])),gomma:P.gomma}; P.gomma=GOMME[s.gomma]?s.gomma:gommaSerie(a);
     for(const k of FAB_KEYS) P[k]=s[k]??DEF[k];      /* un cassetto salvato prima che esistesse una chiave (la corsa in estensione): vale quella di partenza */
     /* come molla la gomma e il grip dietro dipendono anche dallo stile di guida, che vale per tutte le auto: se intanto l'hai cambiato (muF diverso) comanda quello nuovo */
     if('muF' in s&&Math.abs(s.muF-P.muF)<1e-6) for(const k of GOMMA) P[k]=s[k]; else P.muR=Math.round(nudo*larghe(a)*1e4)/1e4; }
@@ -71,19 +71,19 @@ export const diFabbrica=()=>{ const f=fabbrica(P.car,P.muF); return f&&FAB_KEYS.
 
 // ultime regolazioni: salvate a ogni modifica (al massimo una volta al secondo) e ricaricate all'apertura
 let lastT=0, lastTimer=0;
-function snapshot(){ return {P:{...P},assettiAuto:stato.assetti,cerchio:stato.cerchio,vistaSerie:vistaDiSerie(),ui:{pista:stato.pista,ora:stato.ora,view:stato.view,zoom:$('zoomS').value,warn:$('warnS').value,susp:$('suspX').value,wheels:$('wheelS').value,ruote:stato.ruote,forme:stato.forme,battistrada:stato.battistrada,
+function snapshot(){ return {P:{...P},assettiAuto:stato.assetti,cerchio:stato.cerchio,vistaSerie:vistaDiSerie(),ui:{pista:stato.pista,ora:stato.ora,view:stato.view,zoom:$('zoomS').value,warn:$('warnS').value,susp:$('suspX').value,wheels:$('wheelS').value,ruote:stato.ruote,forme:stato.forme,
   hint2:$('showH').checked,showF:showF.checked,showV:showV.checked,showG:showG.checked,showA:showA.checked,showL:showL.checked,showM:$('showM').checked,giriOff:$('giri').classList.contains('off'),lineaT:$('lineaS').value,comoda:$('comodaS').value,vol:AU.vol,vento:AU.vento,rivali:AU.rivali,doppler:AU.doppler,vib:$('vib').checked,vibF:VIB.forza,vibra:{...VIB},gara:{...GARA},urto:{...URTO},piloti:Object.fromEntries(PILOTI.map(p=>[p.nome,Object.fromEntries(Object.keys(TRATTI).map(k=>[k,p[k]]))])),fumo:{...FUMO},tele:{...TELE},tasti:{...TASTI},levetta:{...LEVETTA},posti:POSTI,riavv:{...RIAVV},segni:{...SEGNI},luce:{...LUCE},qual:stato.qualita,sez:stato.sez,engine:AE.engine,serie:AU.scelta,scoppi:{scoppiV:AE.scoppiV,scoppiQ:AE.scoppiQ,limHz:AE.limHz,crepeV:AE.crepeV,stridioDa:AE.stridioDa,stridioGrad:AE.stridioGrad},cyl:AE.cyl,pipe:AE.pipe,mine:stato.mineOn,carOn:stato.carOn,telMini:$('tel').classList.contains('mini'),map:stato.mapSize,hint:$('showH').checked,telOff:$('tel').classList.contains('off'),solo:document.body.classList.contains('solo')}}; }
 export function saveLast(){ clearTimeout(lastTimer); lastTimer=setTimeout(()=>{ try{ localStorage.setItem(KL,JSON.stringify(snapshot())); }catch(_){} },700); }
 export function loadLast(){
   let v; try{ v=JSON.parse(localStorage.getItem(KL)||'null'); }catch(_){ v=null; } if(!v) return false;
   Object.assign(P,pickP(v.P)); const u=v.ui||{};
-  for(const [k,s0] of Object.entries(v.assettiAuto||{})){ const f=CARS[k]&&CARS[k].fabbrica||{}, s=s0&&{alaF:0,alaR:0,...Object.fromEntries([...TURBO_KEYS,...SCOPPI_KEYS].map(q=>[q,f[q]??DEF[q]])),...s0};      // lasciati prima delle ali: senza questi due zeri verrebbero buttati
-    if(s&&(k==='tuo'||CARS[k]&&CARS[k].fabbrica)&&TUTTE.every(q=>typeof s[q]==='number')) stato.assetti[k]=Object.fromEntries(TUTTE.map(q=>[q,s[q]])); }
+  for(const [k,s0] of Object.entries(v.assettiAuto||{})){ const f=CARS[k]&&CARS[k].fabbrica||{}, s=s0&&{alaF:0,alaR:0,tWet:1,...Object.fromEntries([...TURBO_KEYS,...SCOPPI_KEYS].map(q=>[q,f[q]??DEF[q]])),...s0};      // lasciati prima delle ali: senza questi due zeri verrebbero buttati
+    if(s&&(k==='tuo'||CARS[k]&&CARS[k].fabbrica)&&TUTTE.every(q=>typeof s[q]==='number')) stato.assetti[k]={...Object.fromEntries(TUTTE.map(q=>[q,s[q]])),gomma:GOMME[s.gomma]?s.gomma:gommaSerie(k)}; }
   if(['tipica','giorno','tramonto','caso','spento'].includes(u.ora)) stato.ora=u.ora;
   if(PISTE[u.pista]) stato.pista=u.pista;                      // la monta main.js all'avvio
   if(['ibrida','dietro','cofano','plastico'].includes(u.view)) stato.view=u.view;      // la vista 2D non si sceglie più (Lorenzo, 23 dicembre 2026): resta solo di riserva se la scheda video non parte
   if(['vecchia','vere'].includes(u.ruote)) stato.ruote=u.ruote;
-  if([0,1,2,3].includes(u.forme)) stato.forme=u.forme; stato.battistrada=battistradaValido(u.battistrada);
+  if([0,1,2,3].includes(u.forme)) stato.forme=u.forme;
   for(const [id,k] of [['warnS','warn'],['lineaS','lineaT'],['comodaS','comoda'],['zoomS','zoom'],['suspX','susp'],['wheelS','wheels']]) if(u[k]!=null) $(id).value=u[k];
   for(const [el,k] of [[showF,'showF'],[showV,'showV'],[showG,'showG'],[showA,'showA'],[showL,'showL'],[$('showM'),'showM']]) if(typeof u[k]==='boolean') el.checked=u[k];
   if(typeof u.vol==='number'){ AU.vol=u.vol; $('audVol').value=u.vol; }

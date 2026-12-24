@@ -5,6 +5,8 @@ import * as T from '../../vendor/three.module.js';
 import { P, CARS, carPreset, fabbrica, cedimento } from '../../js/parametri.js';
 import { creditoHTML } from '../../js/importate.js';
 import { costruisciAuto } from '../../js/carrozzeria.js';
+import { stato } from '../../js/stato.js';
+import { gommaDi } from '../../js/cliente/assetto.js';
 import { cerchioSerie } from '../../js/cerchi.js';
 import { montaTrattoria } from './scena.js';
 import { creaSchermi } from './schermi.js';
@@ -111,7 +113,7 @@ function scorre(dt){ veli.forEach(o=>{ const u=o.userData; u.x+=u.v*dt; if(u.x>2
 
 /* ---- LE AUTO: la carrozzeria vera del gioco, ferma sulle sue molle, ruote 1,5x come di serie ---- */
 const WS=1.5;
-function auto(k){ Object.assign(P,carPreset(k),fabbrica(k)||{},{car:k}); const D=CARS[k], zr=Math.max(P.tr/2,.81+.13*WS), A=costruisciAuto({...D,L:P.wb,T:P.tr,wid:D.wid+(P.tr-D.T),dT:P.tr-D.T,alaF:P.alaF,alaR:P.alaR,cerchio:cerchioSerie(k)},false,WS,zr,R,false), g=new T.Group(); g.add(A.body,...A.wheels.map(w=>w.hold));
+function auto(k){ Object.assign(P,carPreset(k),fabbrica(k)||{},{car:k,gomma:gommaDi(k)}); /* ogni auto con le gomme che le hai messo tu */ const D=CARS[k], zr=Math.max(P.tr/2,.81+.13*WS), A=costruisciAuto({...D,L:P.wb,T:P.tr,wid:D.wid+(P.tr-D.T),dT:P.tr-D.T,alaF:P.alaF,alaR:P.alaR,cerchio:cerchioSerie(k)},false,WS,zr,R,false), g=new T.Group(); g.add(A.body,...A.wheels.map(w=>w.hold));
   const wr=A.propria?A.rMed:.32*WS, a=P.wb*(1-P.wf), b=P.wb-a, cm=(a-b)/2, sg=A.passoDis||P.wb, [cF,cR]=cedimento(); A.body.position.set(cm+.05,.68+wr-.32+(P.clr-.25)-(cF+cR)/2,0);
   A.wheels.forEach((w,i)=>{ const lato=i%2?1:-1; w.hold.position.set(cm+(i<2?1:-1)*sg/2,w.r??wr,lato*(w.z??zr)); if(w.sc) w.spin.scale.setScalar(w.sc); else w.spin.scale.set(WS,WS,WS);
     const p=A.parafanghi[i]; if(p){ const yr=p.userData.yr??A.yr; p.position.y=yr+Math.max(0,(w.r??wr)-A.body.position.y-yr-(p.userData.gioco??A.gioco)); } });

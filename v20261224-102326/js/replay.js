@@ -1,7 +1,7 @@
 import { stato, $, G3 } from './stato.js';
-import { PISTA, CL, TAN, N } from './pista.js';
+import { PISTA, CL, TAN, CURV, N, mezza } from './pista.js';
 import { Hm } from './terreno.js';
-import { car, tel, input, EV } from './fisica.js';
+import { car, tel, input, EV, TUA } from './fisica.js';
 import { tras, chiediMarcia } from './motore.js';
 import { P as PM, g, livello, URTI } from './parametri.js';      // PM: P qui è già la posa
 import { lap, flash } from './cronometro.js';
@@ -21,7 +21,9 @@ import { attesaUI } from './interfaccia.js';
    Guardandolo, la fisica è ferma come in pausa (main.js) e non sa niente: si disegna la posa al posto dell'auto (vista3d.js
    legge stato.replay). Uscendo, tutto aspetta A o X come dopo un riavvolgimento.
    Le telecamere sono nei dati della pista (piste.js, «telecamere»): il replay c'è solo sulle piste che le hanno (Originale, Dossi e terra, Parabolica, Salti e curvone).
-   In gara non c'è ancora: servirebbero anche le pose degli avversari.
+   Dove una pista non le ha, si piazzano da sole (telecamereAuto).
+   IN GARA (24 dicembre 2026) si annotano anche le pose degli avversari, negli stessi istanti: 30 numeri l'una, 2 MB per avversario su 5 minuti, presi solo quando c'è una gara.
+   Il replay parte dal via (o da 5 minuti fa) e la registrazione si ferma 5 secondi dopo il tuo traguardo.
    ===================================================================== */
 const OGNI=4, MAX=60*300, K=41, R2D=180/Math.PI;
 const BUF=new Float32Array(MAX*K), TT=new Float64Array(MAX), T0=new Float64Array(MAX);   // TT: quando; T0: quando è cominciato il giro in corso (-1 = nessun giro)
@@ -36,6 +38,19 @@ let botta=0, bottaT=-9, bottaP=[0,0];      // la botta più forte tra un campion
 let testa=0, n=0, passi=0, pistaRec=null;
 const slot=i=>(testa-n+i+MAX*2)%MAX;            // i = 0 il campione più vecchio, n-1 il più recente
 function svuota(){ n=0; testa=0; }
+/* GLI AVVERSARI: un blocco di KR numeri per avversario e campione, nello stesso posto del nastro tuo (slot). NaN nella x = non ancora in pista */
+const KR=30; let RIV=null, nRiv=0, garaRec=-1, fineT=null;
+const altri=()=>gara.auto.filter(A=>A!==TUA);
+function registraRivali(s){ altri().forEach((A,k)=>{ if(k>=nRiv) return; const j=(s*nRiv+k)*KR, c=A.car, o=A.tel.out, B=c.b3; if(!o){ RIV[j]=NaN; return; }
+  RIV[j]=c.x; RIV[j+1]=c.y; RIV[j+2]=c.h; RIV[j+3]=c.phi||0; RIV[j+4]=c.th||0; RIV[j+5]=c.delta||0; RIV[j+6]=c.z||0; RIV[j+7]=c.air?1:0; RIV[j+8]=c.zb||0; RIV[j+9]=A.input.brake||0;
+  for(let i=0;i<4;i++){ RIV[j+10+i]=c.rd?c.rd[i]:0; RIV[j+14+i]=o[i].camber||0; RIV[j+18+i]=o[i].gira||0; }
+  RIV[j+22]=B?1:0; if(B){ for(let i=0;i<3;i++) RIV[j+23+i]=B.p[i]; for(let i=0;i<4;i++) RIV[j+26+i]=B.q[i]; } }); }
+function poseRivali(t){ if(!nRiv) return null; const i=cerca(t), i2=Math.min(n-1,i+1), s=slot(i), s2=slot(i2), dt=TT[s2]-TT[s], f=dt>0?Math.max(0,Math.min(1,(t-TT[s])/dt)):0, out=[];
+  for(let k=0;k<nRiv;k++){ const A=(s*nRiv+k)*KR; let B=(s2*nRiv+k)*KR; if(Number.isNaN(RIV[A])){ out.push(null); continue; } if(Number.isNaN(RIV[B])||Math.hypot(RIV[B]-RIV[A],RIV[B+1]-RIV[A+1])>10) B=A;      /* rimesso in pista: niente scivolata da un punto all'altro */
+    const L=q=>RIV[A+q]+(RIV[B+q]-RIV[A+q])*f, c={x:L(0),y:L(1),h:angolo(RIV[A+2],RIV[B+2],f),phi:L(3),th:L(4),delta:L(5),z:L(6),air:RIV[A+7]>.5,zb:L(8),brake:L(9),rd:[0,1,2,3].map(q=>L(10+q)),camber:[0,1,2,3].map(q=>L(14+q)),gira:[0,1,2,3].map(q=>L(18+q)),b3:null};
+    if(RIV[A+22]>.5&&RIV[B+22]>.5){ let d=0; for(let q=26;q<30;q++) d+=RIV[A+q]*RIV[B+q]; const g=d<0?-1:1, Q=[0,1,2,3].map(q=>RIV[A+26+q]+(g*RIV[B+26+q]-RIV[A+26+q])*f), m=Math.hypot(...Q)||1; c.b3={p:[L(23),L(24),L(25)],q:Q.map(v=>v/m)}; }
+    out.push(c); }
+  return out; }
 
 /* ---- REGISTRAZIONE: main.js la chiama dopo ogni passo della fisica. Legge e basta ---- */
 /* dove nascono le scintille, con le stesse regole di updateSparks (vista2d.js): col motore 3D dove tocca la lamiera, sul piano al centro dell'assale che tocca */
@@ -45,7 +60,9 @@ export function registraPosa(){
   /* a ogni passo, non solo ogni 4: una botta dura un passo solo e tra un campione e l'altro andrebbe persa. Solo lettura, la fisica non se ne accorge */
   if(EV.hitT!==bottaT){ bottaT=EV.hitT; if((EV.hit||0)>botta){ botta=EV.hit; puntoScintille(bottaP); } }
   if(passi++%OGNI) return;
-  if(!PISTA.telecamere||stato.mode!=='pista'||inGara()||!tel.out){ botta=0; if(n) svuota(); return; }
+  if(stato.mode!=='pista'||!tel.out){ botta=0; if(n) svuota(); return; }
+  if(garaRec!==gara.id){ garaRec=gara.id; svuota(); fineT=null; nRiv=inGara()?altri().length:0; RIV=nRiv?(RIV&&RIV.length===MAX*nRiv*KR?RIV:new Float32Array(MAX*nRiv*KR)):null; }      // gara cominciata o finita: nastro nuovo, e la memoria degli avversari solo se servono
+  if(inGara()){ if(gara.fase==='luci'){ botta=0; return; } if(gara.fase==='fine'){ if(fineT===null||fineT>stato.simT) fineT=stato.simT; if(stato.simT-fineT>5){ botta=0; return; } } else fineT=null; }
   if(pistaRec!==PISTA){ svuota(); pistaRec=PISTA; }
   const t=stato.simT;
   while(n&&TT[slot(n-1)]>=t-1e-9){ testa=(testa-1+MAX)%MAX; n--; }        // riavvolto: via i campioni del futuro annullato
@@ -68,6 +85,7 @@ export function registraPosa(){
     const striscia=stato.simT-EV.floorT<0.03;
     if(botta>0){ EP[e+8]=bottaP[0]; EP[e+9]=bottaP[1]; } else if(striscia){ const q=[0,0]; puntoScintille(q); EP[e+8]=q[0]; EP[e+9]=q[1]; }
     EP[e+10]=botta; botta=0; EB[f+16]=striscia?1:0; EB[f+17]=B?1:0; }
+  if(nRiv) registraRivali(testa);
   testa=(testa+1)%MAX; if(n<MAX) n++;
 }
 
@@ -161,7 +179,17 @@ function chiudiEffetti(){ if(scorta){ PUFF.length=0; PUFF.push(...scorta.p); SPA
    ===================================================================== */
 export const MODI=[['regia','Regia TV'],['insegui','Inseguimento'],['alto','Elicottero'],['cofano','Sul cofano'],['gioco','Vista di gioco']];
 const sulTerreno=(s,lat,h)=>{ const i=((Math.round(s)%N)+N)%N, p=CL[i], t=TAN[i], x=p[0]-t[1]*lat, y=p[1]+t[0]*lat; return [x,y,Hm(x,y)+h]; };
-function zona(metro){ const L=[...PISTA.telecamere].sort((a,b)=>a.da-b.da); let k=L.length-1; for(let i=0;i<L.length;i++) if(L[i].da<=metro) k=i; return L[k]; }
+/* TELECAMERE DA SOLE, per le piste che non le hanno nei dati: una ogni 200 metri circa. Le fisse stanno sull'erba, dentro la barriera, all'esterno della curva, a due terzi del loro tratto;
+   ogni tanto un elicottero o un carrello. Se una collina copre l'auto per più di un sesto del tratto la telecamera sale, e se non basta ci va l'elicottero */
+const autoCam=new Map();
+export function telecamere(){ if(PISTA.telecamere) return PISTA.telecamere; if(autoCam.has(PISTA)) return autoCam.get(PISTA);
+  const q=Math.max(4,Math.round(N/200)), passo=N/q, L=[];
+  for(let k=0;k<q;k++){ const da=Math.round(k*passo), s=Math.round(da+passo*.66)%N, tipo=['fissa','fissa','alto','fissa','carrello'][k%5]; let c=0; for(let i=0;i<passo;i+=4) c+=CURV[(da+i|0)%N]||0;
+    const lato=c>0?-1:1, lat=lato*(mezza(s)+Math.min(7,(PISTA.erba||10)-2)); if(tipo==='alto'){ L.push({da,tipo,h:24,dist:27}); continue; } if(tipo==='carrello'){ L.push({da,tipo,lat,h:6}); continue; }
+    let h=0; for(const prova of [5,8,12]){ const C0=sulTerreno(s,lat,prova); let coperti=0, tot=0; for(let i=0;i<passo;i+=10){ const p=CL[(da+i|0)%N], z=Hm(p[0],p[1])+1; tot++; for(let u=.1;u<.95;u+=.1) if(Hm(C0[0]+(p[0]-C0[0])*u,C0[1]+(p[1]-C0[1])*u)>C0[2]+(z-C0[2])*u){ coperti++; break; } } if(coperti<=tot/6){ h=prova; break; } }
+    L.push(h?{da,tipo,s,lat,h}:{da,tipo:'alto',h:24,dist:27}); }
+  autoCam.set(PISTA,L); return L; }
+function zona(metro){ const L=[...telecamere()].sort((a,b)=>a.da-b.da); let k=L.length-1; for(let i=0;i<L.length;i++) if(L[i].da<=metro) k=i; return L[k]; }
 const smorza=(v,a,dt,tc)=>v+(a-v)*Math.min(1,dt/tc);
 function bersaglio(P){ return [P.x,P.y,P.b3?P.b3.p[2]:P.air?P.z+.5:Hm(P.x,P.y)+.6]; }
 function inquadra(RP,dtv){
@@ -178,7 +206,7 @@ function inquadra(RP,dtv){
     return {p,l:[p[0]+f[0]*25-u[0]*3,p[1]+f[1]*25-u[1]*3,p[2]+f[2]*25-u[2]*3],fov:60,up:u}; }      /* guarda 7° in giù: in fondo allo schermo si vede il cofano */
   /* REGIA: la telecamera del tratto in cui si trova l'auto. Se è un elicottero o un carrello, si muove; se è fissa, ruota e zooma */
   let C=modo==='alto'?{tipo:'alto',h:22,dist:24}:zona(P.metro);
-  if(modo==='regia'){ if(C!==RP.camC){ RP.camC=C; RP.fov=null; RP.pc=null; } RP.nome='Regia TV · '+({fissa:'telecamera '+(PISTA.telecamere.indexOf(C)+1),carrello:'carrello',alto:'elicottero'})[C.tipo]; }
+  if(modo==='regia'){ if(C!==RP.camC){ RP.camC=C; RP.fov=null; RP.pc=null; } RP.nome='Regia TV · '+({fissa:'telecamera '+(telecamere().indexOf(C)+1),carrello:'carrello',alto:'elicottero'})[C.tipo]; }
   else RP.nome='Elicottero';
   if(C.tipo==='alto'){ const q=[T[0]-fw[0]*C.dist+fw[1]*8,T[1]-fw[1]*C.dist-fw[0]*8], z=Hm(T[0],T[1])+C.h, d=Math.hypot(q[0]-T[0],q[1]-T[1],z-T[2]);
     return {p:[q[0],q[1],z],l:T,fov:2*Math.atan(13/d)*R2D,up:[0,0,1]}; }      // inquadratura alta 26 m: si legge la traiettoria
@@ -196,6 +224,7 @@ function inquadra(RP,dtv){
    ===================================================================== */
 const VEL=[.125,.25,.5,1,2,4];
 function inizio(){
+  if(inGara()) return 0;      // in gara si rivede tutto, dal via
   /* da dove: l'inizio dell'ultimo giro finito, se c'è nei 5 minuti; se no il campione più vecchio */
   const ora=T0[slot(n-1)]; let prima=-2, k=0;
   for(let i=n-1;i>=0;i--){ const g=T0[slot(i)]; if(prima===-2&&g!==ora&&g>=0) prima=g; if(prima!==-2&&g!==prima){ k=i+1; break; } }
@@ -204,13 +233,12 @@ function inizio(){
 export function apriReplay(){
   if(stato.replay){ chiudiReplay(); return; }
   if(stato.pausa||stato.menu||stato.nastro) return;
-  if(inGara()) return flash('Replay in gara: non ancora, per ora solo nelle prove','#ff8a70');
-  if(!PISTA.telecamere||stato.mode!=='pista') return flash('Replay: questa pista non ha ancora le telecamere','#ff8a70');
+  if(stato.mode!=='pista') return;
   if(stato.view==='2d'||!G3.ok) return flash('Il replay si guarda in 3D','#ff8a70');
   if(n<60) return flash('Niente da rivedere: guida almeno qualche secondo','#ff8a70');
   const t0=TT[slot(inizio())], t1=TT[slot(n-1)];
   stato.replay={t0,t1,t:t0,vel:1,v:3,pausa:false,modo:0,posa:null,cam:null,taglio:true,dtSim:0,nome:'',hs:null,camC:null,fov:null,pc:null,effetti:false,segni:null,tEff:null};
-  stato.replay.posa=posaA(t0);
+  stato.replay.posa=posaA(t0); stato.replay.rivali=poseRivali(t0);
   $('cv').getContext('2d').clearRect(0,0,1e5,1e5);      // i cartelli disegnati sopra la vista di gioco: con le telecamere sarebbero nel posto sbagliato
   document.body.classList.add('replay'); $('replayV').hidden=false; grafico(); volumeGenerale(); ui(true);
 }
@@ -234,7 +262,7 @@ export function aggiornaReplay(dtv){
   const prima=R.t;
   if(!R.pausa&&!stato.pausa){ R.t+=dtv*R.vel; if(R.t>=R.t1){ R.t=R.t1; R.pausa=true; ui(true); } if(R.t<R.t0){ R.t=R.t0; R.pausa=true; ui(true); } }
   R.dtSim=R.taglio?0:R.t-prima;
-  R.posa=posaA(R.t); R.cam=inquadra(R,dtv); effettiReplay(R);
+  R.posa=posaA(R.t); R.rivali=poseRivali(R.t); R.cam=inquadra(R,dtv); effettiReplay(R);
   ui(); disegnaTelemetria(R);
 }
 /* controller: grilletto destro = avanti veloce (fino a 4 volte), sinistro = indietro. A pausa, B esce, LB e RB cambiano telecamera, croce su/giù = più lento o più veloce */

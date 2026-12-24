@@ -42,3 +42,8 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;background:#14182
 @media(pointer:coarse) and (max-height:500px){#stage #giri{left:max(6px,env(safe-area-inset-left))}#stage #semaforo{left:50%!important;top:74px!important;transform:translateX(-50%)!important}}
 /* cambio manuale col telefono sdraiato: il «+» finiva sulla classifica, sta alla sinistra di MANO */
 @media(max-height:500px){#pad #palette #marSu{position:relative;top:46px;right:190px}}
+/* il cartellino «giro di prova», in alto al centro sotto i riquadri */
+#provaG{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:4;margin:0;padding:7px 13px;max-width:44vw;background:#ffc044;color:#24150f;border-radius:4px;font:600 15px/1.25 var(--macchina);text-align:center;pointer-events:none}
+@media(max-width:600px){#provaG{top:calc(232px + env(safe-area-inset-top));max-width:86vw;font-size:14px}}
+@media(max-height:500px){#provaG{top:auto;bottom:max(10px,env(safe-area-inset-bottom));max-width:32vw;font-size:13px}}
+body.replay #provaG{display:none}

@@ -1,5 +1,5 @@
 import { stato, G3, $, ganci } from './stato.js';
-import { P, DEF, SL, MOTORE_DOVE, SCOPPI_KEYS, carico, GROUPS, CAR_KEYS, RES_KEYS, resistenza, STYLES, stile, PRESETS, SURF, g, CARS, CAR, chiaveForma, carPreset, bloccaggio, D2R, tyre, TYRES, GUIDE, guidaAttiva, guidaVal, FAB_KEYS, BASE_ASSETTO, SOLO_SVILUPPO, SPIEGA_SVILUPPO, fabbrica, metteSerie, CHIAVI_GUIDA, metteStile, GUIDA_ORIGINALE, NOME_STILE, larghe, conLarghe } from './parametri.js';
+import { P, DEF, SL, MOTORE_DOVE, SCOPPI_KEYS, carico, GROUPS, CAR_KEYS, RES_KEYS, resistenza, STYLES, stile, PRESETS, SURF, g, CARS, CAR, chiaveForma, carPreset, bloccaggio, D2R, tyre, GOMME, gommaSerie, mettiGomma, valoriGomma, conGomma, senzaGomma, GUIDE, guidaAttiva, guidaVal, FAB_KEYS, BASE_ASSETTO, SOLO_SVILUPPO, SPIEGA_SVILUPPO, fabbrica, metteSerie, CHIAVI_GUIDA, metteStile, GUIDA_ORIGINALE, NOME_STILE, larghe, conLarghe } from './parametri.js';
 import { ASSETTI_SERIE, STILE_SERIE, VISTA_SERIE, CRONOLOGIA } from './assetti_serie.js';
 import { CHIAVI_VISTA, VISTA_ORIGINALE, vistaOra, elementoVista, metteVista, caricaVista, nomeVista, valVista } from './regolazioni.js';
 import { motore, NODI, chiediMarcia, tras, coppiaA, scaricaA, giriA, velA, spintaA, azzeraCambio } from './motore.js';
@@ -18,7 +18,6 @@ import { apriMenuAuto } from './menuauto.js';
 import { RIAVV, avviaNastro, finisciNastro, dimentica, quantoIndietro } from './riavvolgi.js';
 import { creditoHTML } from './importate.js';
 import { CERCHI, cerchioDi, cerchioSerie, cerchioValido, sceltaLetta } from './cerchi.js';
-import { BATTISTRADA } from './gomme.js';
 import { iconaCerchio } from './carrozzeria.js';
 import { init3D, ricostruisci3D, LUCE, luceUI3D, oraUI3D } from './vista3d.js';
 import { ORE } from './paesaggio.js';
@@ -259,7 +258,7 @@ groupsEl.innerHTML=[6,9,14,10,12,5,0,7,1,13,11,8,3,4].map(gi=>[GROUPS[gi],gi]).m
   (gi===6?`<button type="button" class="garageB" id="garageA">Apri il garage: guarda le auto e provale da ferme</button><div class="seg" id="carS">${Object.entries(CARS).map(([k,c])=>`<button data-c="${k}">${c.name}</button>`).join('')}</div><p class="why" id="carInfo"></p>`:'')+
   (gi===5?`<div class="seg" id="styleS">${Object.keys(STYLES).map(n=>`<button data-st="${n}">${n}</button>`).join('')}</div>`:'')+
   SL.filter(s=>s[6]===gi).map(s=>`<div class="row"><label for="s_${s[0]}">${s[1]}</label><output id="o_${s[0]}"></output><input type="range" id="s_${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"></div>`).join('')+
-  (gi===0?`<div class="seg" id="tyres">${Object.keys(TYRES).map(n=>`<button data-t="${n}">${n}</button>`).join('')}</div><canvas id="tyreCv" aria-label="Curva della gomma"></canvas><p class="why" id="tyreCap">Curva della gomma: in ciano dove sta lavorando l'anteriore, in magenta il posteriore. La linea tratteggiata è la gomma sportiva, per confronto.</p>`:'')+
+  (gi===0?`<div class="seg tipiG" id="tyres">${Object.entries(GOMME).map(([k,q])=>`<button type="button" data-t="${k}" aria-pressed="false">${q.nome}</button>`).join('')}</div><p class="why gommaInfo"></p><canvas id="tyreCv" aria-label="Curva della gomma"></canvas><p class="why" id="tyreCap">Curva della gomma: in ciano dove sta lavorando l'anteriore, in magenta il posteriore. La linea tratteggiata è la gomma di serie di quest'auto, per confronto.</p>`:'')+
   (gi===9?`<p class="why" style="margin:10px 0 0">Scoppi in rilascio: muove i quattro cursori qui sopra.</p><div class="seg" id="scS"><button type="button" data-s="auto">Di quest'auto</button><button type="button" data-s="prima">Uguali per tutte</button></div>`:'')+
   (gi===9?`<p class="why" id="motInfo" style="margin-top:10px"></p><canvas id="motCv" class="graf" role="img" aria-label="Coppia e potenza secondo i giri"></canvas><p class="why">In giallo la coppia (scala a sinistra), in ciano la potenza (scala a destra). Il pallino è dove sta girando adesso. Col turbo acceso, la riga tratteggiata è la coppia a turbo scarico.</p><div class="seg" id="disS"><button type="button" data-d="0">Curva dai cursori</button><button type="button" data-d="1">Disegnata a mano</button></div><p class="why" id="disN"></p><div class="mysave"><input type="text" id="motNome" maxlength="40" placeholder="Nome del motore" aria-label="Nome del motore"><button type="button" id="motSalva">Salva motore</button></div><ul id="motLista"></ul>`:'')+
   (gi===10?`<canvas id="camCv" class="graf" role="img" aria-label="Spinta di ogni marcia secondo la velocità"></canvas><p class="why avviso" id="camAvv" role="status" hidden></p><p class="why" id="camInfo"></p>`:'')+
@@ -332,7 +331,7 @@ export function syncUI(){ segniUI(); scoppiUI(); guidaUI(); turboUI();
   computeProfile(); freniUI(); aeroUI(); $('s_awdF').closest('.row').hidden=P.drive!=='awd';
   $('s_absL').closest('.row').classList.toggle('spenta',P.abs!==1);   // attenuato quando non ha effetto
   document.querySelectorAll('#styleS button').forEach(b=>{const t=stile(b.dataset.st); b.classList.toggle('on',Object.keys(t).every(k=>Math.abs(P[k]-t[k])<1e-6));});
-  document.querySelectorAll('#tyres button').forEach(b=>{const t=TYRES[b.dataset.t]; b.classList.toggle('on',Object.keys(t).every(k=>Math.abs(P[k]-t[k])<1e-6));});
+  gommeUI();
   drawTyre();
   for(const s of SL){ $('s_'+s[0]).value=P[s[0]]; $('o_'+s[0]).textContent=virgola(s[5](P[s[0]])); }
   document.querySelectorAll('#absS button').forEach(b=>b.classList.toggle('on',+b.dataset.a===P.abs));
@@ -374,7 +373,7 @@ export function markPreset(n){document.querySelectorAll('#presets button').forEa
 $('presets').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   const guida=guidaAttiva(); cambiaAuto({car:'classica'});      // da un'auto speciale si torna prima all'assetto e alle gomme che avevi sulle altre
-  const keep={surface:P.surface,esc:P.esc,camMan:P.camMan,tc:P.tc,tcTipo:P.tcTipo,tcSlip:P.tcSlip,tcMin:P.tcMin,steerRate:P.steerRate,abs:P.abs,csAssist:P.csAssist,steerFade:P.steerFade,wtScale:P.wtScale,spinGuard:P.spinGuard,spinAngle:P.spinAngle,sterzoLim:P.sterzoLim,frenoSb:P.frenoSb,sbVel:P.sbVel,loadSens:P.loadSens,tGrip:P.tGrip,tPeak:P.tPeak,tSlide:P.tSlide,tDrop:P.tDrop,ghMu:P.ghMu,teMu:P.teMu,tePk:P.tePk,teSl:P.teSl}; Object.assign(P,DEF,PRESETS[b.dataset.p],keep); if(guida&&!('muR' in PRESETS[b.dataset.p])) Object.assign(P,guidaVal(guida));
+  const keep={surface:P.surface,esc:P.esc,camMan:P.camMan,tc:P.tc,tcTipo:P.tcTipo,tcSlip:P.tcSlip,tcMin:P.tcMin,steerRate:P.steerRate,abs:P.abs,csAssist:P.csAssist,steerFade:P.steerFade,wtScale:P.wtScale,spinGuard:P.spinGuard,spinAngle:P.spinAngle,sterzoLim:P.sterzoLim,frenoSb:P.frenoSb,sbVel:P.sbVel,loadSens:P.loadSens,tGrip:P.tGrip,tPeak:P.tPeak,tSlide:P.tSlide,tDrop:P.tDrop,tWet:P.tWet,gomma:P.gomma,ghMu:P.ghMu,teMu:P.teMu,tePk:P.tePk,teSl:P.teSl}; Object.assign(P,DEF,PRESETS[b.dataset.p],keep); if(guida&&!('muR' in PRESETS[b.dataset.p])) Object.assign(P,guidaVal(guida));
   syncUI(); markPreset(b.dataset.p); setupChanged(); b.blur();
 });
 $('absS').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; P.abs=+b.dataset.a; syncUI(); markPreset(null); setupChanged(); b.blur();});
@@ -419,7 +418,6 @@ $('vibProva').addEventListener('click',async e=>{ const b=e.currentTarget; b.dis
 $('vib').addEventListener('change',()=>{ if(!$('vib').checked&&stato.padRef) fermaVibrazione(stato.padRef.vibrationActuator||undefined); });
 $('vibF').addEventListener('change',e=>e.target.blur());
 $('styleS').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; Object.assign(P,stile(b.dataset.st)); syncUI(); setupChanged(); b.blur();});
-$('tyres').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; Object.assign(P,TYRES[b.dataset.t]); syncUI(); setupChanged(); b.blur();});
 
 /* grafico della curva gomma: forza (in "g", cioè forza/carico) contro deriva, con i punti dove lavorano i due assali */
 function drawTyre(){
@@ -437,7 +435,7 @@ function drawTyre(){
     x.strokeStyle=col; x.lineWidth=2.5; x.setLineDash(dash); x.beginPath();
     for(let d=0;d<=XM;d+=0.25){const v=mu*tyre(d*D2R); d?x.lineTo(px(d),py(v)):x.moveTo(px(d),py(v));} x.stroke(); x.setLineDash([]);
     Object.assign(P,save);};
-  curve({...TYRES['Sportive']},'#6b6e75',[4,4]);
+  curve(valoriGomma(gommaSerie(P.car)),'#6b6e75',[4,4]);
   curve({},'#ffd23f',[]);
   const mu=(P.muF+P.muR)/2*P.tGrip;
   { const ly=Math.max(T0+12,py(mu)-6), lx=px(P.tPeak)+6; x.fillStyle='rgba(24,25,28,.9)'; x.fillRect(lx-3,ly-12,40,16); x.fillStyle='#eceae4'; x.textAlign='left'; x.fillText('picco',lx,ly); }
@@ -532,7 +530,7 @@ for(const id of ['motCv','camCv']) new ResizeObserver(()=>{ graficoMotore(); gra
 /* ruote vecchie o vere (regola del 21 dicembre): la vista 3D e il garage vedono il cambio da soli e ricostruiscono l'auto */
 export function formeUI(){ document.querySelectorAll('#formeS button').forEach(b=>b.classList.toggle('on',+b.dataset.f===stato.forme)); }
 $('formeS').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; stato.forme=+b.dataset.f; formeUI(); saveLast(); b.blur(); });
-export function ruoteUI(){ formeUI(); battistradaUI(); document.querySelectorAll('#ruoteS button').forEach(b=>b.classList.toggle('on',b.dataset.r===stato.ruote)); }
+export function ruoteUI(){ formeUI(); document.querySelectorAll('#ruoteS button').forEach(b=>b.classList.toggle('on',b.dataset.r===stato.ruote)); }
 $('ruoteS').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; stato.ruote=b.dataset.r; ruoteUI(); saveLast(); b.blur(); });
 /* cursori delle telecamere di guida (telecamera.js) */
 const LEVE={tasti:TASTI,levetta:LEVETTA};      // sterzo coi tasti e sterzo del controller: stessi tre cursori
@@ -564,18 +562,20 @@ function pannelloCerchi(){ const b=(k,n)=>`<button type="button" data-k="${k}" a
   return `<p class="why titoletto">Cerchi</p><p class="why" id="cerInfo" role="status"></p><div class="seg cerchi" id="cerS">${b('serie','Di serie')+Object.entries(CERCHI).map(([k,c])=>b(k,c.nome)).join('')}</div>
   <p class="why">Solo estetica: non cambiano peso, tenuta né raggio della ruota. Quanto sono grandi le ruote lo decide il cursore «Dimensione ruote (3D)», nella sezione Vista. Cambiando modello di auto torna il cerchio di serie.</p>`; }
 let icone=false;
-/* ---- GOMME DA VEDERE (gomme.js): il disegno del battistrada. Sta in stato.battistrada, fuori da P: la fisica non lo sa ---- */
-function pannelloGomme(){ return `<p class="why titoletto">Gomme da vedere</p><div class="seg" id="battS">${Object.entries(BATTISTRADA).map(([k,g])=>`<button type="button" data-k="${k}" aria-pressed="false">${g.nome}</button>`).join('')}</div><p class="why" id="battInfo" role="status"></p>`; }
-export function battistradaUI(){ for(const b of $('battS').children){ const on=b.dataset.k===stato.battistrada; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }
-  $('battInfo').textContent=`${BATTISTRADA[stato.battistrada].nome}: ${BATTISTRADA[stato.battistrada].detto}. Solo grafica, su tutte le auto: la tenuta non cambia. In corsa gli intagli sfumano.`; }
+/* ---- GOMME: i quattro tipi, qui sotto i cerchi e nella sezione «Gomme». Montarne una muove i cursori della gomma e cambia il disegno del battistrada (gomme.js) ---- */
+function pannelloGomme(){ return `<p class="why titoletto">Gomme</p><div class="seg tipiG" id="battS">${Object.entries(GOMME).map(([k,q])=>`<button type="button" data-t="${k}" aria-pressed="false">${q.nome}</button>`).join('')}</div><p class="why gommaInfo" role="status"></p>`; }
+export function gommeUI(){ for(const b of document.querySelectorAll('.tipiG button')){ const on=b.dataset.t===P.gomma; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }
+  const q=GOMME[P.gomma], s=gommaSerie(P.car), v=valoriGomma(P.gomma), mano=Object.keys(v).some(k=>Math.abs(P[k]-v[k])>1e-6);
+  const t=`${q.nome}: ${q.detto}.`+(P.gomma===s?' È quella di serie.':` Di serie: ${GOMME[s].nome.toLowerCase()}.`)+(mano?' Hai cambiato i cursori a mano: premi di nuovo il tipo per rimetterli.':'');
+  for(const e of document.querySelectorAll('.gommaInfo')) e.textContent=t; }
 function cerchiUI(){ const c=cerchioDi(P.car,stato.cerchio), s=cerchioSerie(P.car), scelto=c!==s||!!(stato.cerchio&&stato.cerchio.auto===P.car);
   for(const b of $('cerS').children){ const on=b.dataset.k===(scelto?c:'serie'); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }
   $('cerInfo').textContent=`${CERCHI[c].nome}: ${CERCHI[c].detto}.`+(scelto?` Di serie questa auto ha «${CERCHI[s].nome}».`:'');
   if(icone) iconaCerchio($('cerS').firstElementChild.firstElementChild,s); }
 /* le figurine si disegnano la prima volta che l'elenco si vede davvero: all'avvio non costano niente */
 $('carInfo').insertAdjacentHTML('afterend',pannelloCerchi()+pannelloGomme());
-$('battS').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; stato.battistrada=b.dataset.k; battistradaUI(); saveLast(); b.blur(); });
-battistradaUI();
+for(const el of document.querySelectorAll('.tipiG')) el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; mettiGomma(b.dataset.t); syncUI(); markPreset(null); setupChanged(); flash('Gomme: '+GOMME[P.gomma].nome,'#ffd23f'); b.blur(); });
+gommeUI();
 /* CREDITI DEI MODELLI 3D: le auto importate dal banco delle proporzioni vengono da modelli liberi (CC BY), che chiedono di citare l'autore. Elenco completo anche in CREDITI.md */
 { const q=Object.values(CARS).filter(c=>c.credito); if(q.length) $('carInfo').insertAdjacentHTML('afterend',`<details class="why" id="crediti"><summary>Crediti dei modelli 3D</summary>${q.map(c=>`<p><b>${c.nome||c.name}</b>: ${creditoHTML(c.credito)}</p>`).join('')}</details>`); }
 { const el=$('cerS'); el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; b.blur(); stato.cerchio=b.dataset.k==='serie'?null:sceltaLetta(P.car,b.dataset.k); markCar(null); cerchiUI(); saveLast(); });
@@ -601,17 +601,17 @@ const r4=v=>Math.round(v*1e4)/1e4;
 const speciale=()=>!!(CARS[P.car]&&CARS[P.car].fabbrica);
 const TIPI={
   asset:{ chi:()=>speciale()?P.car:'base', ok:()=>!!CARS[P.car], chiavi:FAB_KEYS, nome:()=>speciale()?`l'assetto di serie della ${CARS[P.car].name}`:"l'assetto di serie di Classica, Corta e Lunga",
-    adesso:()=>Object.fromEntries(FAB_KEYS.map(q=>[q,P[q]])),
+    adesso:()=>senzaGomma(Object.fromEntries(FAB_KEYS.map(q=>[q,P[q]])),diSerie('asset')),      /* al netto delle gomme montate: di serie restano quelle dell'auto */
     originale:()=>{ const C=CARS[P.car]; return speciale()?{...BASE_ASSETTO,...(C.fabbricaCodice||C.fabbrica)}:{...BASE_ASSETTO}; },
     ora:()=>ASSETTI_SERIE[TIPI.asset.chi()]||null,
     metti:v=>{ const k=TIPI.asset.chi(); if(v) ASSETTI_SERIE[k]=v; else delete ASSETTI_SERIE[k]; metteSerie(k,v&&v.valori); },
-    sullAuto:v=>v },
+    sullAuto:v=>conGomma(v) },
   stile:{ chi:()=>'stile', ok:()=>true, chiavi:CHIAVI_GUIDA, nome:()=>'lo stile di guida di serie',
-    adesso:()=>Object.fromEntries(CHIAVI_GUIDA.map(k=>[k,k==='muR'?r4(P.muR/larghe(P.car)):P[k]])),
+    adesso:()=>senzaGomma(Object.fromEntries(CHIAVI_GUIDA.map(k=>[k,k==='muR'?r4(P.muR/larghe(P.car)):P[k]])),diSerie('stile')),
     originale:()=>({...GUIDA_ORIGINALE}),
     ora:()=>stileSerie,
     metti:v=>{ stileSerie=v; metteStile(v&&v.valori); menuGuidaFai(); guidaUI(); },
-    sullAuto:v=>({...v,muR:conLarghe(v.muR,P.car)}) },
+    sullAuto:v=>({...conGomma(v),muR:conLarghe(v.muR,P.car)}) },
   /* tutto il resto del pannello (22 dicembre 2026): regolazioni.js */
   vista:{ chi:()=>'vista', ok:()=>true, chiavi:CHIAVI_VISTA, nome:()=>'le regolazioni di serie', adesso:vistaOra, originale:()=>({...VISTA_ORIGINALE}),
     ora:()=>vistaSerie, metti:v=>{ vistaSerie=v; metteVista(v&&v.valori); saveLast(); }, carica:caricaVista, nomeDi:nomeVista, valDi:valVista },

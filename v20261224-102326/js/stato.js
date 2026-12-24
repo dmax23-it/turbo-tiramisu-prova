@@ -31,7 +31,7 @@ export const stato={
   best:null,             // giro migliore: {time, splits, ghost}
   assetti:{},            // l'assetto lasciato su ogni auto speciale, più 'tuo' per Classica, Corta e Lunga (cambiaAuto in salvataggi.js)
   cerchio:null,          // cerchio scelto a mano: {auto, cerchio}; null = di serie. Sta fuori da P perché è solo estetica (cerchi.js)
-  battistrada:'slick',   // disegno delle gomme nel 3D (gomme.js): slick, semi, stradale, terra. Solo grafica, vale per tutte le auto
+  rivaliDiSerie:null,    // {rapporto finale, differenziale} di serie per gli avversari con la tua stessa auto: li mette il gioco del cliente (ponte.js); null = copiano i tuoi
   forme:0,               // forma delle auto nel 3D: 0 = per ogni auto quella scelta da Lorenzo (V2_SCELTE e V3_SCELTE in forme2.js), 1 = tutte v1, 2 = tutte v2, 3 = le v3 in prova. Solo grafica
   ruote:'vecchia',       // come si disegnano le ruote nel 3D: 'vecchia' (tutte uguali, 0,32 m × il cursore) o 'vere' (misura di serie di ogni auto, regola del 21 dicembre 2026). Solo grafica
   setupN:1,              // numero dell'assetto in uso

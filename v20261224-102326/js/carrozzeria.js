@@ -1,9 +1,10 @@
 import * as T from '../vendor/three.module.js';
 import { FORME, attrezzi, sottoscocca } from './forme.js';
 import { disegnaCerchio } from './cerchi.js';
-import { disegnaGomma } from './gomme.js';
+import { disegnaGomma, battistradaValido } from './gomme.js';
 import { IMPORTATE } from './importate.js';
 import { stato } from './stato.js';
+import { P } from './parametri.js';
 import { misureRuote } from './misure.js';
 import { FORME3 } from './forme3.js';
 import { FORME2, ritoccoImportata, usaV2, usaV3, banco, scurisci } from './forme2.js';
@@ -205,7 +206,7 @@ export function costruisciAuto(C,ghost,ws,zr0,R,vere=false,unisci=false){
      è disegnato per un bordo di raggio 0,196 su una gomma larga 0,26: si scala sul cerchio vero e sulla larghezza vera, il disegno resta quello */
   const tinge=g=>{ g.rotateX(Math.PI/2); const n=g.attributes.position.count, c=new Float32Array(3*n), k=LC(NERO); for(let i=0;i<n;i++) c.set([k.r,k.g,k.b],3*i); g.setAttribute('color',new T.BufferAttribute(c,3)); return g; };
   /* battistrada scolpito (gomme.js): due forme per gomma, da ferma e in corsa. La slick resta la gomma liscia di sempre, una forma sola */
-  const tipoG=stato.battistrada, scolpita=(m,corsa)=>{ const z=new Pezzo(), R=disegnaGomma(m,tipoG,corsa,{pezzo:z,tinta:LC}), sopra=z.forma(), sotto=tinge(gommaVera({...m,r:R})).toNonIndexed(), g=new T.BufferGeometry();
+  const tipoG=battistradaValido(P.gomma)/* monti la slick, vedi la slick */, scolpita=(m,corsa)=>{ const z=new Pezzo(), R=disegnaGomma(m,tipoG,corsa,{pezzo:z,tinta:LC}), sopra=z.forma(), sotto=tinge(gommaVera({...m,r:R})).toNonIndexed(), g=new T.BufferGeometry();
     for(const k of ['position','color','normal']){ const a=sotto.attributes[k].array, b=sopra.attributes[k].array, q=new Float32Array(a.length+b.length); q.set(a); q.set(b,a.length); g.setAttribute(k,new T.BufferAttribute(q,3)); }
     return g; };
   const coppia=(m,liscia)=>{ if(tipoG==='slick') return {gom:liscia()}; const a=scolpita(m,false), b=scolpita(m,true); let via=false;

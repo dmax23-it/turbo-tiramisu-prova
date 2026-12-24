@@ -37,7 +37,7 @@ export function avviaGara(opz={}){
   const modelli=Object.keys(CARS).filter(k=>CARS[k].miste);      // le auto speciali no: una Due Cavilli contro una Catorcham non è una gara
   for(let k=0;k<n;k++){ const ca=PILOTI[k];
     /* auto uguali: il tuo modello con massa, motore e cambio tuoi, ma assetto e aiuti di serie, o di fabbrica se è un'auto speciale (il tuo potrebbe essere da drift). Miste: Classica, Corta e Lunga a turno */
-    const p={...DEF,surface:P.surface}; if(G.auto==='uguali'){ for(const q of CAR_KEYS) p[q]=P[q]; Object.assign(p,fabbrica(P.car)); } else Object.assign(p,carPreset(modelli[k%modelli.length]));
+    const p={...DEF,surface:P.surface}; if(G.auto==='uguali'){ for(const q of CAR_KEYS) p[q]=P[q]; if(stato.rivaliDiSerie) Object.assign(p,stato.rivaliDiSerie);      /* nel gioco del cliente i rapporti e il differenziale che hai cambiato restano tuoi (ponte.js) */ Object.assign(p,fabbrica(P.car)); } else Object.assign(p,carPreset(modelli[k%modelli.length]));
     for(const q of ['hKerb','muroT','ribaltaT','lamAs','ghMu','lamMu','muroH','muroMu']) p[q]=P[q];      /* sono della pista, non dell'auto: valgono per tutti */
     const A=nuovaAuto(p); A.nome=ca.nome; A.col=tintaRivale(p.car,ca.col); A.acc=ca.acc; A.num=[3,5,8,2,4,6,9][k%7];      /* numero di gara sulle carrozzerie che lo portano: il 7 resta tuo. Certe carrozzerie non vogliono certi colori (evita in parametri.js) */ A.testa=nuovaTesta(ca); gara.auto.push(A); }
   if(opz.anchIo){ TUA.testa=nuovaTesta(opz.anchIo); } else TUA.testa=null;      // solo per le prove: guida un pilota anche al posto tuo

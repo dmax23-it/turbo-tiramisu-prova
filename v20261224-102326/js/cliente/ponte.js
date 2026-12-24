@@ -7,7 +7,8 @@
    Fisica: mai toccata. Si usano lo stile di guida di serie (DEF) e l'assetto di serie di ogni auto; cambiano solo auto, pista, avversari, giri e aiuti.
    ===================================================================== */
 import { stato, $, ganci } from '../stato.js';
-import { P, DEF, CARS, carPreset } from '../parametri.js';
+import { P, DEF, CARS, carPreset, FAB_KEYS, gommaSerie } from '../parametri.js';
+import { CHIAVI, tuttoDiSerie } from './assetto.js';
 import { lap, laps, fmt } from '../cronometro.js';
 import { kb, tch, TUA, skids } from '../fisica.js';
 import { gara, GARA, inGara, fermaGara } from '../gara.js';
@@ -76,6 +77,17 @@ export const GARA_LIMITI = () => ({ avversari: limiti('g_avversari'), giri: limi
 export const garaVal = k => GARA[k];
 export const garaTesto = k => $('gO_' + k).textContent;      // la scritta del banco accanto al cursore (bravura, scia…)
 
+/* L'ASSETTO DEL GIOCATORE (assetto.js): si riparte sempre da quello di serie e si muovono solo i cursori cambiati, l'altezza per prima perché accorcia anche corse e tamponi.
+   Così montare A, poi B, poi di nuovo A dà sempre la stessa auto. Senza modifiche non si tocca niente: identica a prima */
+let montato = false;
+export function metteAssetto(auto, v = {}, gomma) {
+  const S = tuttoDiSerie(auto), ch = CHIAVI.filter(k => k in v).sort((a, b) => (b === 'clr') - (a === 'clr'));
+  if (montato) { for (const k of new Set([...FAB_KEYS, ...CHIAVI, 'tSlide', 'tDrop'])) if (S[k] !== undefined) P[k] = S[k]; P.gomma = gommaSerie(auto); syncUI(); muovi('s_bias', P.bias); }
+  for (const k of ch) muovi('s_' + k, v[k]);
+  const altra = !!gomma && gomma !== P.gomma; if (altra) premi(`#tyres button[data-t="${gomma}"]`);      // la gomma: tenuta, picco, distacco, terra e bagnato insieme, dal pulsante del banco
+  montato = ch.length > 0 || altra; stato.rivaliDiSerie = { rFin: S.rFin, diffL: S.diffL, diffRil: S.diffRil };
+}
+
 /* prepara tutto da capo, a gioco fermo: auto e assetto di serie, pista, giri e avversari, aiuti scelti. Poi parte.
    Ordine: prima lo stile e l'assetto di serie (P = DEF, cassetti vuoti, poi l'auto come la sceglierebbe il pannello), poi la pista, poi gli aiuti */
 export function prepara(s, aiuti) {
@@ -85,6 +97,7 @@ export function prepara(s, aiuti) {
   cambiaAuto(carPreset(s.auto), true);
   cambiaPista(s.pista);                                       // ferma la gara, monta la pista (se è un'altra), rimette l'auto al via, risincronizza il pannello
   syncUI();
+  montato = false; metteAssetto(s.auto, s.assetto, s.gomma);
   for (const a of [...AIUTI, ...AIUTI_SCHERMO]) if (aiuti && aiuti[a.k] !== undefined) scriviAiuto(a, aiuti[a.k]);
   laps.length = 0; stato.best = null; renderLaps(); skids.length = 0;   // tempi di questa sessione e basta: giro migliore e fantasma ripartono da zero
   if (s.modo === 'gara') {
@@ -102,7 +115,7 @@ export function chiudiSessione() { if (inGara()) fermaGara(); sessione.modo = nu
    Prova a tempo: il gancio del cronometro dice che hai finito un giro; dopo quelli scelti, si va ai risultati */
 export const avvisi = { fine() {} };
 { const prima = ganci.gara; ganci.gara = () => { prima(); if (sessione.modo === 'gara' && gara.fase === 'fine' && !sessione.finita) { sessione.finita = true; avvisi.fine(); } }; }
-{ const prima = ganci.giroFinito; ganci.giroFinito = () => { prima(); if (sessione.modo === 'tempo' && !sessione.finita && laps.length - sessione.iniziali >= sessione.giri) { sessione.finita = true; avvisi.fine(); } }; }
+{ const prima = ganci.giroFinito; ganci.giroFinito = () => { prima(); if (sessione.modo === 'tempo' && !sessione.finita && laps.slice(0, laps.length - sessione.iniziali).filter(l => !l.mixed).length >= sessione.giri)      /* il giro di prova, quello in cui hai cambiato assetto, non si conta */ { sessione.finita = true; avvisi.fine(); } }; }
 
 export function risultatiGara() {
   const o = gara.ordine, primo = o[0];
@@ -114,8 +127,8 @@ export function risultatiGara() {
   };
 }
 export function risultatiTempo() {
-  const miei = laps.slice(sessione.iniziali), validi = miei.filter(l => l.valid);
-  return { giri: miei.map(l => ({ n: l.n, t: fmt(l.time), s: l.time, valido: l.valid, riavv: l.riavv || 0 })), migliore: validi.length ? Math.min(...validi.map(l => l.time)) : null };
+  const miei = laps.slice(0, laps.length - sessione.iniziali).reverse(), validi = miei.filter(l => l.valid);
+  return { giri: miei.map(l => ({ n: l.n, t: fmt(l.time), s: l.time, valido: l.valid, prova: !!l.mixed, riavv: l.riavv || 0 })), migliore: validi.length ? Math.min(...validi.map(l => l.time)) : null };
 }
 export { fmt };
 export const inGaraOra = () => inGara();

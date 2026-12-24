@@ -1,5 +1,5 @@
 import { stato, ganci } from './stato.js';
-import { P, g, CAR, D2R, cedimento, tyre, gripCamber, SPINTA_CAMBER, tampone, smorza, inizioTampone, scivoloTC, quotaTC, quotaCurva, traversoESC, ESC_PIENO, resistenza, carico } from './parametri.js';
+import { P, g, CAR, D2R, cedimento, tyre, gripCamber, SPINTA_CAMBER, tampone, smorza, inizioTampone, scivoloTC, quotaTC, quotaCurva, traversoESC, ESC_PIENO, resistenza, carico, fondo } from './parametri.js';
 import { trasmissione, tras } from './motore.js';
 import { PISTA, KERB, WALL, TERRA, GHIACCIO, gripGelo, fuori, TERR, HALF, KERBW, GRASSW, CL, N, TAN, terrainAt, nearestIdx, mezza } from './pista.js';
 import { Hm, Hb } from './terreno.js';
@@ -229,7 +229,7 @@ export function step3d(dt){
      se gira meno (sottosterzo) frena la posteriore interna. E intanto toglie gas. */
   let escW=-1, escF=0;
   if(P.esc>0&&vx>4){
-    const muAvg=(P.muF+P.muR)/2*P.surface*P.tGrip, rMax=0.9*muAvg*g*(1+aer)/vx;
+    const muAvg=(P.muF+P.muR)/2*fondo()*P.tGrip, rMax=0.9*muAvg*g*(1+aer)/vx;
     const rRef=Math.max(-rMax,Math.min(rMax,vx*d/(stato.L*(1+0.0012*vx*vx)))), beta=Math.atan2(vy,vx);
     const err=r-rRef-1.5*beta, thr=0.04+0.3*(1-P.esc);
     if(Math.abs(err)>thr){
@@ -257,7 +257,7 @@ export function step3d(dt){
   for(let i=0;i<4;i++){ const front=i<2;
     const C=CP[i]||add(B.p,ruota(B.q,[pos[i][0],pos[i][1],-cg]));
     const terr=terrainAt(C[0],C[1]), TR=TERR[terr], inT=terr===TERRA;
-    const mu=(front?P.muF:P.muR)*P.tGrip*P.surface*(inT?P.teMu:terr===GHIACCIO?gripGelo():TR.mu);
+    const mu=(front?P.muF:P.muR)*P.tGrip*fondo()*(inT?P.teMu:terr===GHIACCIO?gripGelo():TR.mu);
     const Fdritta=Math.max(0,mu*Fz[i]*Math.max(0.3,1-P.loadSens*(Fz[i]/Fz0-1)));
     const dw=(front?angoloRuota(d,pos[i][1]):0)+(i%2?1:-1)*(front?P.convF:P.convR)*D2R, cw=Math.cos(dw), sw=Math.sin(dw);
     const vC=add(B.v,cross(wW,sub(C,B.p))); vP[i]=vC;

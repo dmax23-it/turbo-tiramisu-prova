@@ -73,3 +73,9 @@
 #dentro .d small{text-transform:none;letter-spacing:0}
 
 .grazie{grid-column:1/-1;font:400 17px/1.45 var(--testo);max-width:1050px;overflow:auto;max-height:100%}.grazie p{margin:0 0 12px}.grazie a{color:#1f3f94}.f-v .grazie,.f-o .grazie{font-size:14px}
+
+/* garage: due tasti affiancati, assetto e cambio auto */
+.paio{margin-top:auto;display:flex;gap:12px}#dentro .com .paio .giu,#dentro.f-v .alto .com .paio .giu,#dentro.f-o .com .paio .giu{position:static;margin:0;flex:1;width:auto;font-size:17px;padding:0 6px}
+#dentro.f-v .alto .com .paio{position:absolute;left:6px;top:350px;width:378px}#dentro.f-v .com .paio .giu{height:58px}#dentro.f-o .com .paio .giu{font-size:14px}
+.com dd.mia{color:#b3261e}
+.f-v #s-garage .com dl,.f-o #s-garage .com dl{margin-top:10px}.f-o #s-garage .com{height:376px}
