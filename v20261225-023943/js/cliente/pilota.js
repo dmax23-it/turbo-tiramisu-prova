@@ -40,13 +40,13 @@ const STORTE = [3.2, -4.1, 2.2, -2.6, 4.6, -1.7, -3.4, 1.4, 2.8];
 export function polaroid(src, nome = '', v = 0, alt = '') { const p = el('i', 'pol u' + [1, 3, 0, 2, 0, 1, 3, 0, 2][v % 9]), c = el('i', 'car'), i = el('img'); p.style.setProperty('--g', STORTE[v % 9] + 'deg'); if (src) i.src = src; i.alt = alt; c.append(i, el('span', '', nome)); p.append(c); return p; }
 let aperto = false;
 /* apre il foglio «Chi guida?». fatto(cambiato) */
-export function apriPilota({ fatto }) {
+export function apriPilota({ fatto, foto }) {      /* foto(foglio, scelte, {indietro}): lo studio fotografico, lo passa chi ha la scena 3D */
   if (aperto) return; aperto = true;
   const prima = chi(); let ora = prima, editor = null, chiuso = false;
   const F = el('div'); F.id = 'pilF'; const C = el('section'); C.setAttribute('role', 'dialog'); C.setAttribute('aria-modal', 'true'); C.setAttribute('aria-label', 'Chi guida?'); F.append(C);
   function scelta(messaggio) {
     editor?.chiudi(); editor = null; C.className = ''; const H = el('h1', '', 'Chi guida?'), R = el('div', 'pR'), S = el('p', 'pS'), B = el('div', 'pB'); S.setAttribute('role', 'status');
-    const dico = k => { S.replaceChildren(); const s = SQUADRA[k]; if (k === 'mio') S.append(el('b', '', 'Il tuo pilota. '), 'Fatto in casa.'); else S.append(el('b', '', s.nome + '. '), s.fa + '. ', el('q', '', s.detto)); };
+    const dico = k => { S.replaceChildren(); const s = SQUADRA[k]; if (k === 'mio') { S.append(el('b', '', 'Il tuo pilota. '), 'Fatto in casa. '); if (foto) S.append(tasto('Fai la foto', () => scatto(mio().mio, () => scelta()), 'scat')); } else S.append(el('b', '', s.nome + '. '), s.fa + '. ', el('q', '', s.detto)); };
     const carte = {}, ok = tasto('', () => chiudi(true), 'p'), rit = tasto('', () => fai()), agg = () => { for (const k in carte) carte[k].setAttribute('aria-pressed', k === ora); ok.textContent = ora === 'mio' ? 'Guida il tuo' : 'Guida ' + SQUADRA[ora].corto; rit.textContent = mio() ? 'Ritocca il tuo' : 'Fattelo da solo'; };
     for (const k of [...Object.keys(SQUADRA), 'mio']) {
       const c = tasto('', () => { if (k === 'mio' && !mio()) { fai(); return; } if (k !== 'mio' && SQUADRA[k].no) { dico(k); return; } ora = k; dico(k); agg(); }, 'pC'), f = figura(k), n = Object.keys(carte).length, nome = k === 'mio' ? (mio() ? 'Il tuo' : 'Fattelo da solo') : k === 'pinin' ? 'Pininfecola\u00addipatate' : SQUADRA[k].nome, foto = polaroid(f, nome, n);
@@ -55,22 +55,26 @@ export function apriPilota({ fatto }) {
     B.append(tasto('Annulla', () => chiudi(false)), rit, ok); agg(); messaggio ? S.textContent = messaggio : dico(ora);
     C.replaceChildren(H, R, S, B); carte[ora].focus({ preventScroll: true });
   }
-  async function fai() {
+  async function scatto(p, torna) {
+    editor?.chiudi(); editor = null; C.className = 'fare'; C.replaceChildren(el('h1', '', 'Sorridi!'), el('p', 'pS', 'Si monta il set…'));
+    try { const { controlla } = await import('./pilota_editor.js'), e = await foto(C, controlla(p), { indietro: torna }); if (chiuso) e.chiudi(); else editor = e; } catch (e) { console.error(e); if (!chiuso) scelta('La macchina fotografica non parte su questo dispositivo.'); }
+  }
+  async function fai(bozza) {
     C.className = 'fare'; C.replaceChildren(el('h1', '', 'Fattelo da solo'), el('p', 'pS', 'Arriva la creta…'));
     try { const { apriEditor } = await import('./pilota_editor.js'); if (chiuso) return;
-      editor = apriEditor(C, mio()?.mio, { annulla: () => scelta(), salva: (p, foto) => { const d = { chi: ora, mio: p, foto }; if (scrivi('pilota', d)) { ora = 'mio'; salvato = true; scelta(); } else scelta('Il browser non lascia salvare: il tuo pilota non si può tenere.'); } });
+      editor?.chiudi(); editor = apriEditor(C, bozza || mio()?.mio, { foto: foto && (p => scatto(p, () => fai(p))), annulla: () => scelta(), salva: (p, foto) => { const d = { chi: ora, mio: p, foto }; if (scrivi('pilota', d)) { ora = 'mio'; salvato = true; scelta(); } else scelta('Il browser non lascia salvare: il tuo pilota non si può tenere.'); } });
     } catch (e) { console.error(e); if (!chiuso) scelta('Il 3D non parte su questo dispositivo. La squadra però c\'è.'); }
   }
   let salvato = false;
   function chiudi(si) { if (chiuso) return; chiuso = true; editor?.chiudi(); clearInterval(timer); removeEventListener('keydown', tasti, true); F.remove(); aperto = false; if (si) scrivi('pilota', { ...(leggi('pilota', {}) || {}), chi: ora }); fatto(si && (ora !== prima || salvato) || salvato); }
-  const indietro = () => editor ? scelta() : chiudi(false);
+  const indietro = () => editor?.torna ? editor.torna() : editor ? scelta() : chiudi(false);
   /* con il foglio aperto i tasti sono suoi: le frecce non devono cambiare auto o pista dietro */
   const vivi = () => [...F.querySelectorAll('button,input')].filter(b => b.offsetWidth);
   function vai(dx, dy) { const Q = vivi(), io = document.activeElement; if (!Q.includes(io)) { Q[0]?.focus(); return; } const m = b => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [x, y] = m(io); let meglio = null, d = 1e9; for (const b of Q) { if (b === io) continue; const [u, v] = m(b), a = (u - x) * dx + (v - y) * dy, l = Math.abs((u - x) * dy) + Math.abs((v - y) * dx); if (a > 4 && a + l * 2.2 < d) { d = a + l * 2.2; meglio = b; } } if (meglio) { meglio.focus({ preventScroll: true }); meglio.scrollIntoView({ block: 'nearest' }); } }
-  function tasti(e) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); indietro(); return; } const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || e.target.type === 'range' && d[0] || e.target.type === 'text' && d[0]) return; e.preventDefault(); vai(...d); }
+  function tasti(e) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); indietro(); return; } if (editor?.tasto?.(e)) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || e.target.type === 'range' && d[0] || e.target.type === 'text' && d[0]) return; e.preventDefault(); vai(...d); }
   addEventListener('keydown', tasti, true);
   /* controller: croce o levetta scelgono, destra e sinistra muovono il cursore, A preme, B torna */
-  let era = 255, conta = 0; const timer = setInterval(() => { const p = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(Boolean); if (!p) return; const b = i => p.buttons[i]?.pressed, [x = 0, y = 0] = p.axes, q = (b(0) ? 1 : 0) | (b(12) || y < -.6 ? 2 : 0) | (b(13) || y > .6 ? 4 : 0) | (b(14) || x < -.6 ? 8 : 0) | (b(15) || x > .6 ? 16 : 0) | (b(1) ? 32 : 0), nuovi = q & ~era; conta = q === era ? conta + 1 : 0; era = q; const r = conta > 6 ? q : nuovi, i = document.activeElement;
+  let era = 255, conta = 0; const timer = setInterval(() => { const p = (window.__ttPad ? window.__ttPad() : navigator.getGamepads ? [...navigator.getGamepads()] : []).find(p => p && p.connected !== false); if (!p) return; const b = i => p.buttons[i]?.pressed, [x = 0, y = 0] = p.axes, q = (b(0) ? 1 : 0) | (b(12) || y < -.6 ? 2 : 0) | (b(13) || y > .6 ? 4 : 0) | (b(14) || x < -.6 ? 8 : 0) | (b(15) || x > .6 ? 16 : 0) | (b(1) ? 32 : 0), nuovi = q & ~era; conta = q === era ? conta + 1 : 0; era = q; const r = conta > 6 ? q : nuovi, i = document.activeElement;
     if (r & 2) vai(0, -1); if (r & 4) vai(0, 1); if (r & 24) { const s = r & 16 ? 1 : -1; if (i?.type === 'range') { i.value = +i.value + s * .05; i.dispatchEvent(new Event('input', { bubbles: true })); } else vai(s, 0); } if (nuovi & 32) indietro(); else if (nuovi & 1 && i?.tagName === 'BUTTON' && F.contains(i)) i.click(); }, 70);
   document.body.append(F); scelta();
 }

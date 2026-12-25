@@ -25,7 +25,7 @@ const R=new T.WebGLRenderer({canvas:$('gl'),antialias:true,preserveDrawingBuffer
 R.toneMapping=T.CustomToneMapping; R.toneMappingExposure=1.06; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.shadowMap.autoUpdate=false;
 const S=new T.Scene(), cam=new T.PerspectiveCamera(34,1.6,.1,400), specchio=new T.PerspectiveCamera(); S.fog=new T.Fog(0x3a3350,45,150);
 await document.fonts.load('40px Bacheca');      // le scritte della facciata si dipingono una volta sola: il font deve esserci già
-const pezzi=montaTrattoria(T,S);
+const pezzi=montaTrattoria(T,S), casa=S.children.slice();
 
 /* ---- I QUATTRO MOMENTI. cielo: colori dall'orizzonte in su. chiave: sole o luna, quella che fa le ombre. verde: quanto prati e colline prendono il colore del giorno ---- */
 const ORE={
@@ -190,6 +190,14 @@ function disegnaFuori(tex,{da,verso,fov,senza}){ const W=tex.width,H=tex.height;
   R.setRenderTarget(tex); R.render(S,camF); R.setRenderTarget(null); S.fog.far=lontano; S.fog.near=vicino; via.forEach(([o,v])=>o.visible=v); uB.uMisura.value.copy(mis); uB.uRifl.value=riflesso.texture; for(const o of [fiocchi,chicchi]) o.material.uniforms.uH.value=h; }
 /* che luce c'è fuori, per colorare quella dentro */
 const luceFuori=()=>({emi:emi.color,chiave:chiave.color,forza:chiave.intensity/3.4,giorno:Math.min(1,emi.intensity/1.9)*(a.stelle>.5?.25:1),lampo,accesi:Math.max(.25,1-(a.stelle>.5||w.accesi>.5||a.neon>.5?0:.8))});
+/* LA FOTO DEL PILOTA (foto.js) prende in prestito scena e scheda video: il titolo si ferma, e alla fine torna com'era */
+let inFoto=false;
+function fotoInizio(){ inFoto=true; const m={...w}, com=[a,ora,corso,da], vis=new Map(S.children.map(o=>[o,o.visible])), tn=pezzi.palo.visible, bucoCam=R.getPixelRatio(); Object.assign(w,METEO.sereno); corsoW=1; const lontane=casa.filter(o=>{ const g=o.geometry; return o===pezzi.suoli[0]||g?.type==='SphereGeometry'||Math.abs(o.position.z)>23; });
+  const via=()=>{ for(const o of [astro,luna,corona,gocce,fiocchi,chicchi,aTerra,...veli,...aloni]) o.visible=false; };
+  return { ora(n){ a=ORE[n]; ora=n; da=null; corso=1; tinge(1); via(); }, metti(g,conCasa){ for(const o of casa) o.visible=conCasa||lontane.includes(o); pezzi.palo.visible=!!conCasa; amica.g.visible=false; g.traverse(o=>{ if(o.isMesh) o.castShadow&&=!o.material.isMeshBasicMaterial; }); S.add(g); },
+    togli(g){ S.remove(g); const M=new Set(); g.traverse(o=>{ o.geometry?.dispose(); if(o.isInstancedMesh) o.dispose(); if(o.material) M.add(o.material); }); M.forEach(x=>{ x.map?.dispose(); x.dispose(); }); },
+    auto(q,y){ mia.g.visible=!!q; if(q){ metti(mia,...q); mia.g.position.y=y; } }, misura(l,h){ if(R.domElement.width!==l||R.domElement.height!==h){ R.setPixelRatio(1); R.setSize(l,h,false); } }, disegna(c){ R.setRenderTarget(null); R.render(S,c); tieni(); },
+    fine(){ inFoto=false; Object.assign(w,m); [a,ora,corso,da]=com; corso=1; da=null; mia.g.position.y=0; vis.forEach((v,o)=>o.visible=v); pezzi.palo.visible=tn; R.setPixelRatio(bucoCam); posti(); misura(); schermi.misura(); tinge(1); if(vai.scelta) vai(vai.scelta); sporco(true); } }; }
 let prima=0, ultimoDisegno=0; const conta={n:0,ms:0,da:performance.now()};
 /* I programmi della scheda video si compilano una volta sola: three li butta quando nessuno li usa più, e tornando in una stanza li rifaceva da capo. Qui si tengono tutti */
 function tieni(){ for(const p of R.info.programs) if(!p.tenuto){ p.tenuto=true; p.usedTimes++; } }
@@ -201,7 +209,7 @@ function disegna(){ if(!aperto) return; if(schermi?.attivo){ const t0=performanc
   const t0=performance.now(); if(ombre){ R.shadowMap.needsUpdate=true; ombre=false; }
   let ordini=0; if(w.acqua>.02){ const nas=[...pezzi.suoli,gocce,chicchi,aTerra].filter(o=>o.visible); nas.forEach(o=>o.visible=false); R.setRenderTarget(riflesso); R.render(S,specchio); ordini=R.info.render.calls; R.setRenderTarget(null); nas.forEach(o=>o.visible=true); }
   R.render(S,cam); daRifare=false; conta.n++; conta.ms+=performance.now()-t0; conta.ordini=ordini+R.info.render.calls; conta.tri=R.info.render.triangles; }
-function giro(t){ requestAnimationFrame(giro); const dt=Math.min(.05,(t-prima)/1000); prima=t; if(document.hidden) return; const dentro=schermi.attivo, vede=!dentro||schermi.finestra; if(schermi.muovi(t)) daRifare=true;
+function giro(t){ requestAnimationFrame(giro); const dt=Math.min(.05,(t-prima)/1000); prima=t; if(document.hidden||inFoto) return; const dentro=schermi.attivo, vede=!dentro||schermi.finestra; if(schermi.muovi(t)) daRifare=true;
   if(corso<1){ corso=Math.min(1,corso+dt/1.8); const k=corso*corso*(3-2*corso); tinge(k); if(corso===1) da=null; sporco(true); }
   if(corsoW<1){ corsoW=Math.min(1,corsoW+dt/2); const k=corsoW*corsoW*(3-2*corsoW); for(const c in wA) w[c]=L(wDa[c],wA[c],k); tinge(inizio()); sporco(true); }
   /* LAMPI: uno solo e morbido, poi almeno cinque secondi di pausa. Le raffiche di flash possono far male a chi soffre di epilessia fotosensibile */
@@ -222,8 +230,8 @@ addEventListener('focusin',e=>{ if(e.target.closest('main')) document.querySelec
 if(Q.has('pulito')) document.documentElement.classList.add('pulito');
 if(Q.has('luna')) fase=+Q.get('luna'); $('luna').value=fase; diLuna();
 if(!Q.has('banco')&&!Q.has('foto')) document.documentElement.classList.add('pulito');      /* il pannello di prova serve a noi: si apre con ?banco */
-schermi=creaSchermi({prepara,preparaFuori,T,R,auto,butta,CARS,P,disegnaFuori,luceFuori,sporco,vai,scegliMeteo,NOMI,mettiAuto,qualeAuto:()=>mia.k,luna:{leggi:()=>fase,metti:v=>{ $('luna').value=v; $('luna').oninput({target:{value:v}}); },vera:()=>$('lunaVera').click(),nome:()=>$('nomeLuna').textContent},scelte:()=>({ora:vai.scelta,meteo:scegliMeteo.scelta}),fermo,Q});
-tieniPenna(document.querySelector('main'),$('dentro')); { let g=Q.get('guida'); if('abc'.includes(g||'-')) document.documentElement.dataset.guida=g; } misura(); mettiAuto(ultima()); vai(Q.get('ora')in ORE?Q.get('ora'):'auto',true); scegliMeteo(Q.get('meteo') in METEO?Q.get('meteo'):'sereno'); addEventListener('resize',()=>{ misura(); schermi.misura(); }); requestAnimationFrame(giro);
+schermi=creaSchermi({prepara,preparaFuori,T,R,S,fotoInizio,auto,butta,CARS,P,disegnaFuori,luceFuori,sporco,vai,scegliMeteo,NOMI,mettiAuto,qualeAuto:()=>mia.k,luna:{leggi:()=>fase,metti:v=>{ $('luna').value=v; $('luna').oninput({target:{value:v}}); },vera:()=>$('lunaVera').click(),nome:()=>$('nomeLuna').textContent},scelte:()=>({ora:vai.scelta,meteo:scegliMeteo.scelta}),fermo,Q});
+tieniPenna(document.querySelector('main'),$('dentro')); { let g=Q.get('guida'); if('abc'.includes(g||'-')) document.documentElement.dataset.guida=g; } misura(); mettiAuto(ultima()); vai(Q.get('ora')in ORE?Q.get('ora'):'auto',true); scegliMeteo(Q.get('meteo') in METEO?Q.get('meteo'):'sereno'); addEventListener('resize',()=>{ if(inFoto) return; misura(); schermi.misura(); }); requestAnimationFrame(giro);
 schermi.parti(); await prepara(S,cam); aperto=true; sporco(true); disegna(); tieni();
 { const s=$('serranda'), via=()=>s.remove(); if(Q.has('foto')||fermo) via(); else requestAnimationFrame(()=>requestAnimationFrame(()=>{ s.classList.add('su'); setTimeout(via,900); })); }
 /* poi, con calma, le altre stanze: una ogni mezzo secondo, solo mentre si sta sul titolo e il dito è fermo */

@@ -58,7 +58,7 @@
 /* editor: pilota sopra e scelte sotto; affiancati se lo schermo è largo */
 #pilF .fare{height:min(100%,780px);width:min(100%,1040px)}
 #pilF .eT{flex:1 1 auto;min-height:0;display:flex}#pilF .eV{position:relative;flex:1 1 54%;min-width:0;min-height:0;background:linear-gradient(#ffc673,#f0975a);touch-action:none;cursor:grab}#pilF .eV canvas{position:absolute;inset:0;width:100%;height:100%}
-#pilF .eD{position:absolute;right:12px;bottom:12px;background:#ff8a62}
+#pilF .eD,#pilF .eFo{position:absolute;right:12px;bottom:12px;background:#ff8a62}
 #pilF .eP{flex:0 0 430px;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 16px 14px}
 #pilF .eF{position:sticky;top:0;z-index:1;background:#fbf3df;padding:9px 0 10px}#pilF .eF .eR{margin:0}
 #pilF .eL{display:flex;gap:2px}#pilF .eL button{flex:1 1 auto;padding:4px 1px;border:0;border-bottom:4px solid #d8c9ae;border-radius:0;box-shadow:none;background:none;font-size:12.5px;letter-spacing:0;color:#5b4a3c}#pilF .eL [aria-selected=true]{border-color:#d9482b;color:#24150f}
@@ -76,3 +76,9 @@
 .scon,.scon .pos,.scon .bat{font-size:16px}.scon .tot{font-size:16px;line-height:34px}.pos b{font-size:48px}.piede{margin:12px 0 0;text-align:center;font-size:16px;line-height:22px}
 .f-v .scon,.f-v .scon .pos,.f-v .scon .bat,.f-v .scon .tot{font-size:14.5px}.f-v .scon .tot{line-height:27px}.f-v .pos b{font-size:43.5px}.f-v .piede{display:none}
 .f-o .scon,.f-o .scon .pos,.f-o .scon .bat,.f-o .scon .tot{font-size:13px}.f-o .scon .tot{line-height:26px}.f-o .pos b{font-size:39px}.f-o .piede{font-size:13px;line-height:17px;margin-top:8px}
+/* LA FOTO: anteprima al centro su fondo scuro, scelte come nell'editor */
+#pilF .eFo{right:auto;left:12px;background:#66e6df}#pilF .foto .eV{display:grid;place-items:center;background:#2a1c18}#pilF .foto .eV canvas{position:static;width:auto;height:auto;box-shadow:0 6px 22px rgba(0,0,0,.6)}#pilF .foto .eP{padding-top:12px}
+#pilF .lunga{width:100%;text-align:left;padding:0 12px;font-size:18px}#pilF .pB.due{grid-template-columns:1fr 1.6fr}#pilF .pS .scat{margin:0 0 7px 8px;vertical-align:middle;min-height:40px;background:#66e6df}
+@media(max-width:700px){#pilF .foto .eV{flex-basis:56%}}
+/* zoom a destra, in colonna sopra il dado; «Centra» a sinistra: in mezzo c'è la faccia */
+#pilF .eZ{position:absolute;right:12px;top:10px;display:grid;gap:7px}#pilF .eZ button,#pilF .eC{min-width:44px;min-height:44px;padding:0 10px;font-size:20px;line-height:1;background:#fdf6e3}#pilF .eC{position:absolute;left:12px;top:10px;font-size:13px}#pilF .eC[hidden]{display:none}#pilF .eA{margin:14px 0 4px;font:500 14px/1.35 var(--testo);color:#5b4a3c}
