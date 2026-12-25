@@ -136,7 +136,7 @@ impostazioni(){ const {V,M,box,cil,tondo}=K, Z0=K.Z0, q=V.r('quadro',Z0); parete
 
 /* ================= TESTI E SCELTE ================= */
 /* CHI GUIDA: la polaroid del pilota, appesa allo stesso posto in quattro stanze. È solo estetica (js/cliente/pilota.js) */
-function scegliPilota(b){ apriPilota({fatto(cambiato){ if(cambiato){ chiGuida(); if(attivo==='campionato') testiCampionato(); } b.focus({preventScroll:true}); }}); }      /* dalla polaroid e dalla voce «Pilota» del menu principale */
+function scegliPilota(b){ apriPilota({foto:async(C,p,o)=>(await import('./foto.js')).apriFoto(X,C,p,o),fatto(cambiato){ if(cambiato){ chiGuida(); if(attivo==='campionato') testiCampionato(); } b.focus({preventScroll:true}); }}); }      /* dalla polaroid e dalla voce «Pilota» del menu principale */
 const polaroid=['auto','pista','garage','campionato'].map((stanza,n)=>{ const b=document.createElement('button'); b.type='button'; b.className='chi'; b.append(stampa('','',n)); b.onclick=()=>scegliPilota(b); $('s-'+stanza).append(b); return b; });
 function chiGuida(){ for(const b of polaroid){ b.querySelector('img').src=faccia(); b.querySelector('span').textContent=cortoPilota(); b.setAttribute('aria-label',`Chi guida: ${nomePilota()}. Cambia pilota`); } } chiGuida();
 const nomeAuto=c=>CARS[c].nome||CARS[c].name, dl=L=>L.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''), gm=g=>`${g[0]}/${Math.round(g[1])} R${g[2]}`, dati=c=>DATI[c];
