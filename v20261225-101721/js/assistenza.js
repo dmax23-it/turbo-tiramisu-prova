@@ -74,6 +74,17 @@ function calo(){ if(caloDi===RL) return CALO; caloDi=RL;
   const h=RL.map(p=>HmR(p[0],p[1])), z=h.map((q,i)=>(h[(i+5)%N]-2*q+h[(i-5+N)%N])/25);
   return CALO=Float32Array.from({length:N},(_,i)=>{ let m=0; for(let j=-25;j<=25;j++) m+=z[(i+j+N)%N]; return Math.min(0,m/51); }); }
 const gradino=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); }, inCurva=k=>gradino(1/300,1/150,k);
+/* CONTROPENDENZA, sulle stesse piste a punti. Se la strada pende verso l'esterno della curva, una parte del peso tira l'auto fuori: con il 9% di pendenza se ne vanno 0,09 g di tenuta prima ancora di cominciare,
+   e la curva stessa stacca un po' l'auto da terra. Il tornante dell'Originale (metri 210-345) pende in fuori fino al 9%, il dosso (345-450) fino al 12%: senza contarlo il consiglio era sopra il limite vero
+   della Porchetta e di altre auto (24 dicembre 2026, voce 87). Le piste con le quote lo contano già con INCL.
+   PENDE = quanto sale la strada verso sinistra, misurata a 2 m di qua e di là dalla traiettoria. Come per le conche, la pendenza a favore non dà velocità in più: resta margine.
+   Dipende solo dalla pista: si calcola una volta.
+   Vale per il consiglio a schermo. Gli avversari (profiloPer) restano sul conto di prima: guidano già sotto la tenuta vera e non uscivano; contandola giravano 1,5 s più piano e si toccavano di più */
+let PENDE=null, pendeDi=null, PENDENZA=true;
+function pende(){ if(pendeDi===RL) return PENDE; pendeDi=RL;
+  return PENDE=Float32Array.from({length:N},(_,i)=>{ const [x,y]=RL[i], [a,b]=TAN[i]; return (HmR(x-2*b,y+2*a)-HmR(x+2*b,y-2*a))/4; }); }
+/* contropendenza al metro i, sempre ≤ 0: media sugli stessi 13 m della curvatura. K > 0 = curva a sinistra, e lì pende in fuori se è la sinistra a stare più in alto */
+const contro=(pe,K,i,k)=>{ if(!pe) return 0; let s=0,c=0; for(let j=-6;j<=6;j++){ const q=(i+j+N)%N; s+=pe[q]; c+=K[q]; } return Math.min(0,-s/13*Math.sign(c))*inCurva(k); };
 /* MARGINE SUL DOSSO. La formula dice quanto tiene l'auto mentre è leggera, ma non che sta cambiando peso: il muso si alza, il gas lo scarica ancora, e quando il peso torna l'auto è già larga.
    Misurato da Guido Stig: al consiglio pieno Merenders e Sergente uscivano lo stesso, con il 7% in meno passano. Conta quanto peso si perde alla velocità consigliata (v²·calo/g):
    sotto il 7% niente, dall'11% margine pieno. Così le curve lente su una gobba restano come sono, e il salto di partenza pure: serve una curva vera, raggio sotto i 130 m. Comincia 15 m prima del dosso, dura 50 m oltre, entra ed esce piano */
@@ -96,15 +107,15 @@ export function computeProfile(K=RCURV,DS=RL_DS,corsia=null,presa=1){      // co
 function alzata(mu){ const T2=P.tr*P.tr/2, F=P.springF*T2+P.arbF, R=P.springR*T2+P.arbR, q=2*P.wtScale*mu*altBar()/P.tr; return gradino(.85,1.15,q*Math.max(F/(F+R)/P.wf,R/(F+R)/(1-P.wf))); }
 function profilo(K,DS,corsia){
   FONDO=FONDI.length?Float32Array.from({length:N},(_,i)=>gripFondo(i,corsia??dellaLinea(i))):null;
-  const giu=QUOTA?null:calo(), ks=giu&&new Float32Array(N); if(!VPROF||VPROF.length!==N) VPROF=new Float32Array(N);           // pista cambiata: un valore per ogni suo metro
+  const giu=QUOTA?null:calo(), pe=QUOTA||!PENDENZA?null:pende(), ks=giu&&new Float32Array(N); if(!VPROF||VPROF.length!==N) VPROF=new Float32Array(N);           // pista cambiata: un valore per ogni suo metro
   const mu=(P.muF+P.muR)/2*P.tGrip*fondo();
   /* QUANTO GRIP SI PERDE IN CURVA. Il peso passa sulle ruote esterne (t = quota spostata) e la gomma carica il doppio non tiene il doppio:
      tra interna che perde peso ed esterna che ne prende, l'assale cala di sensibilità·t². Se la strada schiaccia l'auto (peso = quante volte il suo) cala ancora */
   let t=Math.min(1,2*P.wtScale*0.85*mu*altBar()/P.tr); if(P.ruoteV) t=Math.max(t,alzata(mu)); const resta=peso=>Math.max(0.4,1-P.loadSens*(t*t+Math.max(0,peso-1))), aLat=0.85*mu*resta(1)*g*PRESA; A_BRK=0.75*mu*g*(P.abs?1:0.85)*PRESA; ALI=(P.alaF+P.alaR)/(P.mass*g);
   for(let i=0;i<N;i++){ let k=0; for(let j=-6;j<=6;j++) k+=Math.abs(K[(i+j+N)%N]); k/=13;
-    /* serve v²·curvatura, la gomma dà μ·(g + v²·calo): da qui v. Con calo = 0 è la formula di sempre */
+    /* serve v²·curvatura = e·g + μ·(g + v²·(calo + e·curvatura)), con e = contropendenza (≤ 0): da qui v. Con calo ed e = 0 è la formula di sempre */
     if(giu) ks[i]=k;
-    if(!QUOTA) VPROF[i]=Math.min(75,Math.sqrt(aLat*grip(i)/Math.max(k-aLat*grip(i)/g*giu[i]*inCurva(k),1e-4)));
+    if(!QUOTA){ const e=contro(pe,K,i,k); VPROF[i]=Math.min(75,Math.sqrt(Math.max(.1*g,aLat*grip(i)+e*g)/Math.max(k-aLat*grip(i)/g*(giu[i]*inCurva(k)+e*k),1e-4))); }
     else { /* STRADA INCLINATA E SCOLLINI. Inclinata verso l'interno (e>0): una parte del peso tira già l'auto dentro la curva, e la curva stessa la schiaccia a terra.
               Uno scollino (quota che curva in giù, z<0) toglie peso e quindi grip, una compressione ne aggiunge:
               v²·curvatura = e·g + μ·(g + v²·(e·curvatura + z)), e da qui si ricava v */
@@ -112,14 +123,14 @@ function profilo(K,DS,corsia){
       /* il peso in curva dipende dalla velocità e la velocità dal grip: si parte dal peso normale e si corregge, bastano pochi giri */
       let peso=1; for(let n=0;n<6;n++){ const m=0.85*mu*grip(i)*resta(peso)*PRESA; VPROF[i]=Math.min(110,Math.sqrt(g*Math.max(0.1,m+e)/Math.max(k-m*(e*k+z),1e-4))); peso=(peso+Math.min(4,Math.max(0,1+VPROF[i]*VPROF[i]*(e*k+z)/g)))/2; } } }
   if(ALI&&!QUOTA) for(let i=0;i<N;i++){ /* CON LE ALI la velocità dipende dal grip e il grip dalla velocità: si parte da quella senza ali e si corregge, fermandosi a metà strada ogni volta */
-    let k=0; for(let j=-6;j<=6;j++) k+=Math.abs(K[(i+j+N)%N]); k/=13; const dosso=giu?giu[i]*inCurva(k):0; let v=VPROF[i];
-    for(let n=0;n<16;n++){ const m=aLat*grip(i)*Math.max(0.4,1-P.loadSens*ALI*v*v)/g; v=(v+Math.min(75,Math.sqrt(m*g/Math.max(k-m*(dosso+ALI*g),1e-4))))/2; } VPROF[i]=v; }
+    let k=0; for(let j=-6;j<=6;j++) k+=Math.abs(K[(i+j+N)%N]); k/=13; const dosso=giu?giu[i]*inCurva(k):0, e=contro(pe,K,i,k); let v=VPROF[i];
+    for(let n=0;n<16;n++){ const m=aLat*grip(i)*Math.max(0.4,1-P.loadSens*ALI*v*v)/g; v=(v+Math.min(75,Math.sqrt(Math.max(.1,m+e)*g/Math.max(k-m*(dosso+ALI*g+e*k),1e-4))))/2; } VPROF[i]=v; }
   if(giu) margineDosso(giu,ks);
   if(LIM) for(let i=0;i<N;i++) VPROF[i]=Math.min(VPROF[i],LIM[i]);
   for(let k=2*N-1;k>=0;k--){ const i=k%N, j=(i+1)%N; VPROF[i]=Math.min(VPROF[i],Math.sqrt(VPROF[j]*VPROF[j]+2*frenata(grip(i),VPROF[j])*DS[i])); }
 }
 /* lo stesso conto per un'altra auto (quella montata adesso) o per un'altra corsia, senza toccare il tuo profilo */
-export function profiloPer(K,DS,corsia,presa=1){ const era=VPROF, fr=A_BRK, fo=FONDO, al=ALI, sc=SCONNESSO, li=LIM, pr=PRESA; VPROF=null; computeProfile(K,DS,corsia,presa); const v=VPROF; VPROF=era; A_BRK=fr; FONDO=fo; ALI=al; SCONNESSO=sc; LIM=li; PRESA=pr; return v; }
+export function profiloPer(K,DS,corsia,presa=1){ const era=VPROF, fr=A_BRK, fo=FONDO, al=ALI, sc=SCONNESSO, li=LIM, pr=PRESA; VPROF=null; PENDENZA=false; computeProfile(K,DS,corsia,presa); PENDENZA=true; const v=VPROF; VPROF=era; A_BRK=fr; FONDO=fo; ALI=al; SCONNESSO=sc; LIM=li; PRESA=pr; return v; }
 /* la tenuta in curva che questo conto dà all'auto montata, in g, a v m/s, su asfalto piano, liscio e senza pendenze: è la stessa formula di profilo(), punto per punto.
    Serve a confrontarla con quella misurata sul piazzale (piloti.js) */
 export function presaCalcolata(v){ const mu=(P.muF+P.muR)/2*P.tGrip*fondo(); let t=Math.min(1,2*P.wtScale*0.85*mu*altBar()/P.tr); if(P.ruoteV) t=Math.max(t,alzata(mu));

@@ -84,3 +84,27 @@ export function occhialiTipo(F,W,{lati,X,R,y,z,rx,ry,rz,A,guscio}){
 }
 /* quelli che coprono l'occhio: le ciglia allora escono da sopra la lente */
 export const COPRENTI=['da sole','a goccia','a cuore','a stella','3D','cetrioli','salame','anguria','arance'];
+/* CIGLIA. Un ciglio vero nasce sull'orlo della palpebra, va in fuori e poi curva in su, assottigliandosi. L'orlo cambia da occhio a occhio: con la palpebra è una riga sulla palla dell'occhio, senza è il contorno.
+   PALPEBRE: mezza larghezza, mezza altezza e gradi a cui si ferma la palpebra, gli stessi numeri usati da occhioTipo */
+const PALPEBRE={ normali:[1,.95,34], assonnati:[1,1,2], furbi:[1.05,1.05,16], 'a mandorla':[1.25,.68,42], ciclope:[1.55,1.5,38] };
+/* n = quante, w = spessore, l = lunghezza da dentro (0) a fuori (1), piega = quanto pendono in fuori, riga = spessore della riga scura, sotto = quante sotto l'occhio, ciocche = punte che si toccano a tre a tre */
+const TIPI_CIGLIA={ naturali:{n:7,w:.050,l:t=>.62+.38*t,piega:.55,riga:.055}, folte:{n:12,w:.062,l:t=>.75+.35*t,piega:.55,riga:.085}, 'da gatta':{n:7,w:.066,l:t=>.30+1.35*t*t,piega:1.05,riga:.085,coda:1}, 'da bambola':{n:8,w:.052,l:t=>.80+.35*Math.sin(t*PI),piega:.40,riga:.06,sotto:6},
+  'a ciocche':{n:15,w:.066,l:t=>.80+.35*t,piega:.55,riga:.06,ciocche:1}, 'da diva':{n:13,w:.070,l:t=>1.05+.75*t,piega:.80,riga:.12,coda:1,punte:C.oro}, spaghetti:{n:8,w:.075,l:t=>1.25+.45*t,piega:.75,riga:.05,onda:1,colore:0xf3d489} };
+export const CIGLIA=['niente',...Object.keys(TIPI_CIGLIA)];
+/* si disegna nel gruppo dell'occhio (raggio 1). q = lato, lung = cursore della lunghezza, lente = [mezza larghezza, mezza altezza] se un occhiale pieno copre l'occhio: allora crescono dal bordo della lente */
+export function cigliaTipo(F,tipo,occhi,q,lung,lx,ly,lente){
+  const D=TIPI_CIGLIA[tipo]; if(!D) return; const v=q||1, pal=!lente&&PALPEBRE[occhi], col=D.colore||C.nero, arco=!lente&&(occhi==='felici'||occhi==='chiusi')?(occhi==='felici'?1:-1):0, [ow,oh]=lente||(occhi==='uno sì e uno no'?(q<0?[1.35,1.35]:[.68,.68]):OCCHI[occhi]);
+  /* orlo(t, su): punto da cui nasce il ciglio (t da 0, vicino al naso, a 1, fuori) e direzione «fuori dall'occhio» */
+  const orlo=(t,su=1)=>{ const g=(156-140*t)*PI/180, cx=Math.cos(g), sy=Math.sin(g);
+    if(arco){ const x=cx*.85; return [[x,arco*(.42-.80*cx*cx),.20-.16*cx*cx],[cx*.6,arco]]; }
+    if(pal&&su>0){ const [a,b,gr]=pal, h=gr*PI/180, c=Math.cos(h)*1.10; return [[a*c*cx,b*1.10*Math.sin(h),-.13+.80*Math.cos(h)*sy],[cx*.55,1]]; }
+    return [[ow*lx*1.02*cx,su*oh*ly*1.02*sy,lente?.12:.02],[cx,su*sy]]; };
+  const punto=(o,d,s,L)=>[o[0]+d[0]*L*s,o[1]+d[1]*L*s,o[2]+L*.55*Math.sin(s*PI*.62)];
+  const pelo=(t,su,l,w,mira)=>{ const [o,n]=orlo(t,su), L=l*lung*.72, V=su*(arco||1), cx=(n[0]+(q?D.piega*(.15+t):n[0]*D.piega))*1, dy=n[1]*.8+V*.35, m=Math.hypot(cx,dy)||1, d=[cx/m,dy/m], P=[];
+    for(let i=0;i<=(D.onda?8:4);i++){ const s=i/(D.onda?8:4), r=w*(D.onda?1-.25*s:Math.max(.10,1-.92*s**1.4)), p=punto(o,d,s,L); p[1]+=V*L*.30*s*s;      /* la curva in su */
+      if(D.onda){ p[0]+=Math.sin(s*9+t*5)*.10*Math.min(1.6,L)*s; p[1]-=L*.55*s**3; } if(mira){ p[0]+=(mira-t)*3.1*ow*s; } p[0]*=v; P.push([...p,r]); }
+    F.serpe(col,P,D.onda?5:4,[1,0,0]); if(D.punte&&su>0){ const f=P.at(-1); F.palla(D.punte,f.slice(0,3),.085,5,4); } };
+  for(let i=0;i<D.n;i++){ const t=D.n>1?i/(D.n-1):.5, c=D.ciocche?(Math.floor(i/3)*3+1)/(D.n-1):0; pelo(t,1,q?D.l(t):D.l(Math.abs(t-.5)*2),D.w,D.ciocche?c:0); }
+  if(D.sotto&&!arco) for(let i=0;i<D.sotto;i++) pelo(.12+.80*i/(D.sotto-1),-1,.42,D.w*.75);
+  /* la riga scura sull'orlo: senza, le ciglia sembrano piantate a caso */
+  if(!arco){ const R=Array.from({length:11},(_,i)=>{ const o=orlo(i/10)[0]; return [o[0]*v,o[1],o[2]+.02,D.riga*(q?.45+.55*i/10:1)]; }); if(D.coda&&q){ const f=R.at(-1); R.push([f[0]+v*.22,f[1]+.16,f[2]-.02,D.riga*.25]); } F.serpe(D.colore?0xd9b25c:C.nero,R,5,[0,0,1]); } }

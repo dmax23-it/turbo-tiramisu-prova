@@ -46,7 +46,7 @@ export function apriPilota({ fatto, foto }) {      /* foto(foglio, scelte, {indi
   const F = el('div'); F.id = 'pilF'; const C = el('section'); C.setAttribute('role', 'dialog'); C.setAttribute('aria-modal', 'true'); C.setAttribute('aria-label', 'Chi guida?'); F.append(C);
   function scelta(messaggio) {
     editor?.chiudi(); editor = null; C.className = ''; const H = el('h1', '', 'Chi guida?'), R = el('div', 'pR'), S = el('p', 'pS'), B = el('div', 'pB'); S.setAttribute('role', 'status');
-    const dico = k => { S.replaceChildren(); const s = SQUADRA[k]; if (k === 'mio') { S.append(el('b', '', 'Il tuo pilota. '), 'Fatto in casa. '); if (foto) S.append(tasto('Fai la foto', () => scatto(mio().mio, () => scelta()), 'scat')); } else S.append(el('b', '', s.nome + '. '), s.fa + '. ', el('q', '', s.detto)); };
+    const dico = k => { S.replaceChildren(); const s = SQUADRA[k]; if (k === 'mio') { S.append(el('b', '', 'Il tuo pilota. '), 'Fatto in casa. '); if (foto) S.append(tasto('Fai la foto', () => scatto(mio().mio, () => scelta()), 'scat')); S.append(tasto('Fanne uno nuovo', () => fai(null, true), 'scat')); } else S.append(el('b', '', s.nome + '. '), s.fa + '. ', el('q', '', s.detto)); };
     const carte = {}, ok = tasto('', () => chiudi(true), 'p'), rit = tasto('', () => fai()), agg = () => { for (const k in carte) carte[k].setAttribute('aria-pressed', k === ora); ok.textContent = ora === 'mio' ? 'Guida il tuo' : 'Guida ' + SQUADRA[ora].corto; rit.textContent = mio() ? 'Ritocca il tuo' : 'Fattelo da solo'; };
     for (const k of [...Object.keys(SQUADRA), 'mio']) {
       const c = tasto('', () => { if (k === 'mio' && !mio()) { fai(); return; } if (k !== 'mio' && SQUADRA[k].no) { dico(k); return; } ora = k; dico(k); agg(); }, 'pC'), f = figura(k), n = Object.keys(carte).length, nome = k === 'mio' ? (mio() ? 'Il tuo' : 'Fattelo da solo') : k === 'pinin' ? 'Pininfecola\u00addipatate' : SQUADRA[k].nome, foto = polaroid(f, nome, n);
@@ -59,10 +59,10 @@ export function apriPilota({ fatto, foto }) {      /* foto(foglio, scelte, {indi
     editor?.chiudi(); editor = null; C.className = 'fare'; C.replaceChildren(el('h1', '', 'Sorridi!'), el('p', 'pS', 'Si monta il set…'));
     try { const { controlla } = await import('./pilota_editor.js'), e = await foto(C, controlla(p), { indietro: torna }); if (chiuso) e.chiudi(); else editor = e; } catch (e) { console.error(e); if (!chiuso) scelta('La macchina fotografica non parte su questo dispositivo.'); }
   }
-  async function fai(bozza) {
+  async function fai(bozza, nuovo) {      /* nuovo = si riparte da un pilota a caso; quello salvato resta finché non premi Salva */
     C.className = 'fare'; C.replaceChildren(el('h1', '', 'Fattelo da solo'), el('p', 'pS', 'Arriva la creta…'));
     try { const { apriEditor } = await import('./pilota_editor.js'); if (chiuso) return;
-      editor?.chiudi(); editor = apriEditor(C, bozza || mio()?.mio, { foto: foto && (p => scatto(p, () => fai(p))), annulla: () => scelta(), salva: (p, foto) => { const d = { chi: ora, mio: p, foto }; if (scrivi('pilota', d)) { ora = 'mio'; salvato = true; scelta(); } else scelta('Il browser non lascia salvare: il tuo pilota non si può tenere.'); } });
+      editor?.chiudi(); editor = apriEditor(C, bozza || (nuovo ? null : mio()?.mio), { foto: foto && (p => scatto(p, () => fai(p))), annulla: () => scelta(), salva: (p, foto) => { const d = { chi: ora, mio: p, foto }; if (scrivi('pilota', d)) { ora = 'mio'; salvato = true; scelta(); } else scelta('Il browser non lascia salvare: il tuo pilota non si può tenere.'); } });
     } catch (e) { console.error(e); if (!chiuso) scelta('Il 3D non parte su questo dispositivo. La squadra però c\'è.'); }
   }
   let salvato = false;

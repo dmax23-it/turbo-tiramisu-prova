@@ -29,6 +29,8 @@ export function figura(){
     /* toppa sulla palla: gradi in orizzontale e in verticale (0 = dritto davanti, + = destra / alto) */
     toppa(c,p,s,[x0,x1],[y0,y1],n=10,m=5){ const g=Math.PI/180; return F.metti(new T.SphereGeometry(1,n,m,(90+x0)*g,(x1-x0)*g,(90-y1)*g,(y1-y0)*g),c,{p,s}); },
     quanti:()=>pos.length,
+    /* [più basso, più alto, più largo] di quello che si è disegnato da «da» in poi */
+    limiti(da){ let a=1e9,b=-1e9,l=0; for(let i=da;i<pos.length;i+=3){ a=Math.min(a,pos[i+1]); b=Math.max(b,pos[i+1]); l=Math.max(l,Math.hypot(pos[i],pos[i+2])); } return [a,b,l]; },
     fine(mat){ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('color',new T.Float32BufferAttribute(col,3)); g.computeVertexNormals(); const m=new T.Mesh(g,mat); m.castShadow=m.receiveShadow=true; m.userData.tri=tri; return m; } };
   return F; }
 export const due=f=>{f(-1);f(1);};
