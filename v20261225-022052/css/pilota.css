@@ -1,0 +1,78 @@
+/* IL PILOTA (js/cliente/pilota.js): la polaroid appesa nei menu, il foglio «Chi guida?» e l'editor. Solo carta e tasti, stessi stampi del foglio dell'assetto */
+/* LA POLAROID. Lo spessore sono due bordi netti (carta e pellicola) più due ombre: una stretta dove tocca, una larga dove si solleva. La carta si ritaglia storta, l'ombra segue il ritaglio */
+.pol{display:block;font-style:normal;position:relative;transform:rotate(var(--g,2deg));filter:drop-shadow(1px 1px 0 #d5ccb8) drop-shadow(1px 1px 0 #978d7a) drop-shadow(1px 2px 1px rgba(30,15,5,.45)) drop-shadow(4px 8px 6px rgba(30,15,5,.38))}
+.pol .car{display:block;position:relative;height:100%;padding:7% 7% 0;background:linear-gradient(155deg,#fffef9,#f6f0e1 70%,#ebe2cd);clip-path:polygon(.6% 0,99.2% .7%,100% 99%,.2% 100%);font-style:normal}
+.pol img,.pol em{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:linear-gradient(#ffc673,#f0975a);box-shadow:0 0 0 1px rgba(60,40,20,.28)}
+.pol span{display:block;font:700 17px/1.05 var(--mano);color:var(--biro);text-align:center;text-transform:none;letter-spacing:0;text-indent:0}
+/* riflesso della pellicola e usura stanno sopra a tutto */
+.pol .car::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.28) 0 16%,transparent 32%)}
+/* le grinze sono foto di un foglio in rilievo (tests/pieghe.py), non righe: storte, interrotte, con la luce di striscio */
+.u1 .car::after,.u2 .car::after,.u3 .car::after{background:var(--gr) center/100% 100%,linear-gradient(125deg,rgba(255,255,255,.22) 0 14%,transparent 28%)}
+.u1{--gr:url(../abbozzi/trattoria-viva/piloti/grinza_c.webp)}.u2{--gr:url(../abbozzi/trattoria-viva/piloti/grinza_a.webp)}.u3{--gr:url(../abbozzi/trattoria-viva/piloti/grinza_b.webp)}
+.u2 .car{clip-path:polygon(.6% 0,88% .4%,94% 1.4%,97.6% 4%,99.4% 9%,100% 40%,99.4% 99%,.4% 100%)}
+.u3 .car{clip-path:polygon(0 1.2%,31% 0,68% .8%,100% 0,99.2% 38%,100% 71%,99.2% 100%,57% 99.3%,24% 100%,.8% 98.8%,0 55%,.7% 28%)}
+/* il nome è scritto dopo la piega: resta leggibile */ .pol span{position:relative;z-index:1}
+#dentro .chi{position:absolute;z-index:2;left:834px;top:14px;width:92px;height:116px;padding:0;border:0;background:none;display:block;text-transform:none;letter-spacing:0;text-indent:0;cursor:pointer}
+.chi .pol{height:100%}.chi .pol::after{content:"";position:absolute;left:50%;top:-9px;width:46px;height:17px;margin-left:-24px;background:linear-gradient(90deg,rgba(255,255,255,.25),transparent 12% 88%,rgba(255,255,255,.25)),rgba(240,222,158,.82);transform:rotate(-5deg)}
+.chi span{margin-top:4px;white-space:nowrap}
+#dentro .chi:focus-visible{outline:4px solid var(--neon);outline-offset:3px}
+#dentro.f-v .chi{left:352px;top:42px;width:66px;height:86px}.f-v .chi span,.f-o .chi span{font-size:13.5px;margin-top:3px}.f-v .chi .pol::after,.f-o .chi .pol::after{width:34px;height:13px;top:-7px;margin-left:-17px}
+#dentro.f-o .chi{left:444px;top:10px;width:64px;height:83px}
+/* scontrino: la foto appoggiata accanto a pista e auto */
+.scon .dov{display:flex;justify-content:space-between;align-items:center}.scon .ing{flex:none;display:block;padding:0;border:0;background:none;cursor:pointer}.scon .pol{width:50px;height:60px;margin:2px 2px -10px 0;--g:5deg!important}.scon .pol span{display:none}
+.f-v .scon .pol{width:42px;height:49px;margin:1px 2px -9px 0}.f-o .scon .pol{width:42px;height:49px;margin:0 2px -9px 0}
+.fotona{position:absolute!important;z-index:6;pointer-events:none;width:330px;height:400px;left:330px;top:210px}.fotona span{font-size:34px;margin-top:12px}.f-v .fotona{width:280px;height:340px;left:75px;top:150px}.f-o .fotona{width:240px;height:292px;left:346px;top:60px}.f-v .fotona span,.f-o .fotona span{font-size:28px;margin-top:9px}
+/* i tre tasti grandi: stesso stampo e stesse ditate dei piccoli */
+#dentro .tasti button{font-family:"Avenir Next Condensed","Arial Narrow","Roboto Condensed",sans-serif;font-weight:700;letter-spacing:.01em;text-indent:0;background:radial-gradient(ellipse at 62% 86%,rgba(70,45,25,.20),transparent 46%)}#dentro .tasti [data-t=tot],#dentro .tasti [data-t=rep]{color:#fffdf6}
+#dentro .tasti button{font-size:30px}#dentro .tasti .p{font-size:44px;font-weight:700}#dentro.f-v .tasti button{font-size:19px}#dentro.f-v .tasti .p{font-size:28px}#dentro.f-o .tasti button{font-size:17px}#dentro.f-o .tasti .p{font-size:26px}
+/* il display quando si batte un conto */
+.vetro.batte>svg,.vetro.batte>p{display:none}.vetro .scr{flex:1;min-width:0;text-align:right;white-space:nowrap}.vetro .scr b{display:block;font:700 52px/1.05 var(--cassa);text-shadow:0 0 10px rgba(90,255,240,.6)}.vetro .scr small{font-size:20px}.f-v .vetro .scr b,.f-o .vetro .scr b{font-size:27px}.f-v .vetro .scr small{font-size:14.5px}.f-o .vetro .scr small{font-size:15px}
+#s-cassa{touch-action:manipulation;-webkit-user-select:none;user-select:none}.grano,.pane,.mosca{position:absolute;left:0;top:0;z-index:5;pointer-events:none}.pane{width:46px;height:36px;border-radius:50% 44% 40% 48%;background:radial-gradient(circle at 45% 40%,#f8e6bd 0 52%,#c98a45 60%);box-shadow:0 3px 5px rgba(0,0,0,.4)}
+#dentro .mosca{width:30px;height:30px;margin:-4px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer}.mosca svg{width:100%;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.35))}.mosca.presa svg{transform:scale(1.35,.45)}
+/* foglietti a biro sulla cassa, con lo scotch */
+.fog{position:absolute;z-index:1;padding:11px 9px 6px 11px;background:repeating-linear-gradient(transparent 0 18px,rgba(70,110,170,.22) 18px 19px),linear-gradient(170deg,#fffdf3,#f4ebd2);filter:drop-shadow(1px 1px 0 #cfc3a4) drop-shadow(2px 5px 4px rgba(30,15,5,.42));transform:rotate(var(--g));pointer-events:none}
+.fog span{display:block;font:700 17px/19px var(--mano);color:var(--biro);white-space:nowrap}.fog::before,.fog.uno::after{content:"";position:absolute;width:48px;height:17px;background:rgba(240,222,158,.80);box-shadow:0 1px 1px rgba(60,40,10,.25)}
+.fog::before{left:calc(50% - 24px);top:-9px;transform:rotate(-4deg)}.fog.uno::before{left:-19px;top:-3px;transform:rotate(-38deg)}.fog.uno::after{right:-19px;top:-4px;transform:rotate(35deg)}
+.fog.uno{--g:-2.4deg;left:556px;top:246px;width:178px;margin-left:-6px}.fog.due{--g:3.6deg;left:740px;top:252px;width:146px}.fog.due span{color:#b3261e}.fog.tre{--g:-3deg;left:634px;top:796px;width:142px}
+.f-v .fog,.f-o .fog{padding:7px 6px 3px 8px;background-size:auto}.f-v .fog span,.f-o .fog span{font-size:13.5px;line-height:16px}.f-v .fog.due,.f-v .fog.tre,.f-o .fog.uno,.f-o .fog.tre{display:none}.f-v .fog.uno{left:280px;top:534px;width:126px}.f-o .fog.due{left:384px;top:352px;width:114px}
+/* classifica */
+.cla td.fa{width:44px;padding:0}.cla td img{display:block;width:34px;height:34px;object-fit:cover;border-radius:50%;background:#f3d3a4}
+.f-v .cla td.fa,.f-o .cla td.fa{width:36px}.f-v .cla td img,.f-o .cla td img{width:27px;height:27px}
+#pilF{position:fixed;inset:0;z-index:55;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#0d0a0cb0}
+#pilF *{box-sizing:border-box}#pilF [hidden]{display:none}
+#pilF section{width:min(100%,860px);max-height:100%;display:flex;flex-direction:column;background:#fbf3df;color:#24150f;border-radius:4px;box-shadow:0 18px 50px #000a;font:400 16px/1.35 "American Typewriter",Rockwell,"Roboto Slab",serif}
+#pilF h1{position:static;width:auto;height:auto;overflow:visible;clip-path:none;flex:none;margin:0;padding:11px 16px 9px;border:6px solid #c4c2b6;background:repeating-linear-gradient(#262626 0 1px,#1b1b1b 2px 4px,#101010 5px,#020202 5px 6px);color:#fffaf0;font:400 24px/1.1 Bacheca,Futura,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+#pilF button{text-align:center;min-height:44px;padding:4px 12px;border:3px solid #2a1f1b;border-radius:10px;background:#f6ecd8;color:#22160f;font:400 15px/1.1 Bacheca,Futura,sans-serif;letter-spacing:.03em;text-transform:uppercase;box-shadow:0 3px 0 #2a1f1b;touch-action:manipulation;cursor:pointer}
+#pilF button:active{transform:translateY(2px);box-shadow:0 1px 0 #2a1f1b}#pilF button[aria-pressed=true]{background:#ffc044}#pilF .p{background:#66e6df}
+#pilF :focus-visible{outline:4px solid #ff6a45;outline-offset:2px}
+#pilF .pR{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:14px 18px}
+#pilF .pR{background:radial-gradient(circle at 20% 30%,rgba(90,50,15,.28) 0 1.2px,transparent 2px) 0 0/13px 11px,radial-gradient(circle at 70% 65%,rgba(255,225,170,.35) 0 1.3px,transparent 2.2px) 0 0/17px 19px,#bd8d58;box-shadow:inset 0 4px 9px rgba(60,30,5,.4);padding:20px 24px 24px;gap:22px 20px}
+#pilF .pC{min-width:0;padding:0;border:0;background:none!important;box-shadow:none;border-radius:2px;text-transform:none;letter-spacing:0;transition:transform .15s}#pilF .pC:active{box-shadow:none}
+#pilF .pol img,#pilF .pol em{height:134px;aspect-ratio:auto;object-fit:contain}#pilF .pol em{display:grid;place-items:center;font:700 92px/1 "American Typewriter",Rockwell,serif;font-style:normal;color:#b3261e}
+#pilF .pol span{display:grid;place-items:center;min-height:2.5em;font-size:16px}#pilF .no img{background:linear-gradient(#b9c0bd,#8f9a98)}
+/* chi guida: nome evidenziato col pennarello e foto staccata dal sughero */
+#pilF .pC[aria-pressed=true]{transform:scale(1.07)}#pilF .pC[aria-pressed=true] .car{background:#ffc83d}#pilF .pC[aria-pressed=true] span{color:#24150f}
+#pilF .pC:focus-visible{outline-offset:4px}
+#pilF .pS{margin-top:12px!important}#pilF .pS{flex:none;margin:0 18px;min-height:2.7em}#pilF .pS b{font-weight:700}
+#pilF .pB{flex:none;display:grid;grid-template-columns:1fr 1.2fr 1.3fr;gap:10px;padding:12px 18px 16px;border-top:2px solid #d8c9ae}
+/* editor: pilota sopra e scelte sotto; affiancati se lo schermo è largo */
+#pilF .fare{height:min(100%,780px);width:min(100%,1040px)}
+#pilF .eT{flex:1 1 auto;min-height:0;display:flex}#pilF .eV{position:relative;flex:1 1 54%;min-width:0;min-height:0;background:linear-gradient(#ffc673,#f0975a);touch-action:none;cursor:grab}#pilF .eV canvas{position:absolute;inset:0;width:100%;height:100%}
+#pilF .eD{position:absolute;right:12px;bottom:12px;background:#ff8a62}
+#pilF .eP{flex:0 0 430px;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 16px 14px}
+#pilF .eF{position:sticky;top:0;z-index:1;background:#fbf3df;padding:9px 0 10px}#pilF .eF .eR{margin:0}
+#pilF .eL{display:flex;gap:2px}#pilF .eL button{flex:1 1 auto;padding:4px 1px;border:0;border-bottom:4px solid #d8c9ae;border-radius:0;box-shadow:none;background:none;font-size:12.5px;letter-spacing:0;color:#5b4a3c}#pilF .eL [aria-selected=true]{border-color:#d9482b;color:#24150f}
+#pilF .eR{margin:0 0 13px}#pilF .eR>b{display:block;font-weight:600;margin-bottom:6px;color:#8c2f14}#pilF .eR label{display:flex;justify-content:space-between;font-weight:600}
+#pilF .eR input[type=range]{display:block;width:100%;height:38px;margin:0;accent-color:#d9482b;touch-action:pan-y}
+#pilF .eS{display:flex;flex-wrap:wrap;gap:8px}#pilF .eS button{font:600 15px/1.1 "American Typewriter",Rockwell,serif;text-transform:none;letter-spacing:0;border-width:2px;box-shadow:0 2px 0 #2a1f1b}
+#pilF .eS .eK{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #d8c9ae;box-shadow:none}#pilF .eS .eK[aria-pressed=true]{border-color:#24150f;box-shadow:0 0 0 3px #ff6a45}
+#pilF .eN{width:70px;height:44px;text-align:center;border:2px solid #2a1f1b;border-radius:8px;background:#fff;color:#24150f;font:700 20px "American Typewriter",Rockwell,serif;-webkit-user-select:text;user-select:text}
+@media(max-width:700px){#pilF .pR{grid-template-columns:repeat(3,1fr);gap:15px 13px;padding:16px 15px 18px}#pilF .pol img,#pilF .pol em{height:min(116px,13.5dvh)}#pilF .pol span{font-size:13.5px}#pilF .pB{padding:10px 12px 13px;gap:8px}#pilF .pB button{font-size:12.5px;padding:4px 5px}#pilF .pS{margin:0 14px}
+ #pilF .fare{height:100%}#pilF .fare h1{padding:5px 14px 4px;font-size:17px}#pilF .eT{flex-direction:column}#pilF .eV{flex:0 0 41%}#pilF .eP{flex:1 1 auto}}
+@media(max-height:500px){#pilF h1{padding:4px 14px 3px;font-size:16px;border-width:4px}#pilF section,#pilF .fare{width:min(100%,860px)}#pilF .fare{height:100%}#pilF .pR{grid-template-columns:repeat(9,1fr);gap:9px;padding:14px 14px 15px}#pilF .pol img,#pilF .pol em{height:102px}#pilF .pol em{font-size:60px}#pilF .pol span{font-size:11.5px}#pilF .pB{padding:7px 14px 9px}#pilF .pB button{font-size:13px}#pilF .pS{min-height:1.5em}#pilF .eP{flex-basis:400px}}
+
+/* LO SCONTRINO: qui solo le misure. Il testo della pagina è trasparente, quello che si vede è battuto ad aghi sulla carta 3D (stampante/stampa.js). I corpi grandi sono multipli del corpo base, come su una stampante vera */
+.scon{font-family:Aghi,"Courier New",monospace;font-synthesis:none}.scon.letto,.scon.letto *{color:transparent!important}.scon.letto .io{background:none}.scon.letto hr{border-color:transparent}.scon.letto .logo{background:none}.scon.letto .pol span{display:none}
+.scon,.scon .pos,.scon .bat{font-size:16px}.scon .tot{font-size:16px;line-height:34px}.pos b{font-size:48px}.piede{margin:12px 0 0;text-align:center;font-size:16px;line-height:22px}
+.f-v .scon,.f-v .scon .pos,.f-v .scon .bat,.f-v .scon .tot{font-size:14.5px}.f-v .scon .tot{line-height:27px}.f-v .pos b{font-size:43.5px}.f-v .piede{display:none}
+.f-o .scon,.f-o .scon .pos,.f-o .scon .bat,.f-o .scon .tot{font-size:13px}.f-o .scon .tot{line-height:26px}.f-o .pos b{font-size:39px}.f-o .piede{font-size:13px;line-height:17px;margin-top:8px}
