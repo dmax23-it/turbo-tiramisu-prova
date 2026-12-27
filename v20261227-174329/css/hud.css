@@ -1,0 +1,89 @@
+/* I TRE CRUSCOTTI: come sono scritte le informazioni in pista (js/cruscotto.js; scelta di Lorenzo del 27 dicembre 2026, di serie Segmenti).
+   Posizioni e contenuti restano quelli di stile.css e gara.css: qui ci sono caratteri, colori e, per Lancetta e Segmenti, la forma dello strumento.
+   I caratteri sono nostri e stanno in css/hud/ (genera_font.py). Va caricato per ULTIMO. --q è il lato del contagiri: tutto lo strumento è in proporzione */
+@font-face{font-family:Lancetta;font-weight:400;src:url(hud/lancetta.ttf);font-display:block}
+@font-face{font-family:Lancetta;font-weight:700;src:url(hud/lancetta_piena.ttf);font-display:block}
+@font-face{font-family:Segmenti;src:url(hud/segmenti.ttf);font-display:block}
+@font-face{font-family:Targhetta;src:url(hud/targhetta.ttf);font-display:block}
+@font-face{font-family:BachecaCifre;src:url(hud/bacheca_cifre.ttf);font-display:block}
+[data-hud=lancetta]{--hT:Lancetta;--hN:Lancetta;--hI:#f6eed8;--hM:#cfc6ae;--hF:#12110fe8;--hB:#f6eed833;--hA:#ff8a45;--hR:10px}
+[data-hud=segmenti]{--hT:Targhetta;--hN:Segmenti,Targhetta;--hI:#d9fffc;--hM:#a9dcd7;--hF:#04100ff2;--hB:#7dfff640;--hA:#ffd23f;--hR:6px;--lu:#7dfff6}
+[data-hud=bacheca]{--hT:BachecaCifre;--hN:BachecaCifre;--hI:#fffaf0;--hM:#cfcabb;--hF:repeating-linear-gradient(#1c1c1cf4 0 1px,#161616f4 2px 4px,#0d0d0df4 5px,#080808f4 5px 6px);--hB:#b9b7ab;--hA:#ffd23f;--hR:4px}
+
+/* ---------- uguale per tutti e tre ---------- */
+:is(#tel,#giri,#garaH,#garaF,#msg,#riavV,#pausaV,#rpSu,#rpGiu,#reteV):not(#x){font-family:var(--hT);font-synthesis:none}      /* :not(#x) serve solo a contare più delle regole di stile.css */
+:is(#tel,#giri,#garaH,#garaF,#riavV,#pausaV,#rpSu,#rpGiu,#reteV) *{font-family:inherit!important}
+:is(#lapT,#lapD,#giriK,#giriM,#giriCm,#turN,#riavQ):not(#x),#garaH:not(#x)>div b,#tel .spd{font-family:var(--hN)!important}
+:is(#tel,#giri,#garaH,#garaF,#msg,#riavV,#pausaV,#rpSu):not(#x){background:var(--hF);border-color:var(--hB);border-radius:var(--hR);color:var(--hI)} #msg:not(#x){border:1px solid var(--hB)}
+#giri.lim:not(#x){border-color:#ff5a3c}
+:is(#lapB,#lapS,#limC,#gear,#riavT):not(#x),#tel :is(th:not([style]),td:first-child),#garaH:not(#x) :is(small,li b,li em),#garaF li:not(.io) :is(b,em),#giriV2>span,#giriC>span,#turB>span{color:var(--hM)}
+:is(#garaH,#garaF):not(#x) :is(li.io,li.io b),#garaH:not(#x)>div b,#garaF:not(#x)>b{color:var(--hA)}
+#lapD{font-size:18px}#lapD,#lapS{padding-left:6px}
+#giriK{width:var(--hK);text-align:center}      /* spazio fisso per tre cifre: da 99 a 100 non si muove niente */
+#giri :is(#quadA,#barB),#turB{display:none}
+
+/* i segni dei tasti in pista (pausa, avanti, riavvolgi, frecce) sono nei nostri caratteri: prima li prestava un carattere del computer, diverso su ogni telefono */
+#barra :is(#pausaB,#tRiav),#tRiav:not(#x),#pad:not(#x) :is([data-k=left],[data-k=right]){font-family:Lancetta!important;font-weight:400}      /* sempre dal carattere più largo: negli altri due la freccia del riavvolgi, stretta, sembrava uno zero */
+#pad:not(#x) :is([data-k=left],[data-k=right]){font-size:36px}#tRiav:not(#x){font-size:32px}
+
+/* ---------- LANCETTA: strumenti tondi. Sul telefono resta l'arco, una lancetta lì sarebbe troppo piccola ---------- */
+[data-hud=lancetta] #lapT:not(#x){font-size:24px}[data-hud=lancetta] :is(#lapB,#lapS):not(#x){font-size:13px}
+[data-hud=lancetta] #garaH{width:176px;font-size:14px}[data-hud=lancetta] #garaH>div small{font-size:16px}[data-hud=lancetta] #garaH>div span{font-size:17px}[data-hud=lancetta] #garaH li.io *{font-weight:700}
+[data-hud=lancetta] #giriK{--hK:1.8em}[data-hud=lancetta] #giriV2>span,[data-hud=lancetta] #giriC>span{font-size:calc(var(--q)*.105)}
+[data-hud=lancetta] #giriC b{border-radius:50%;padding:0;display:grid;place-items:center;width:calc(var(--q)*.56);height:calc(var(--q)*.56);font-size:calc(var(--q)*.33)}[data-hud=lancetta] #giriC{width:auto}
+[data-hud=lancetta] #spie i{border-radius:12px;background:#2b2822;color:#b9b19b}[data-hud=lancetta] #spie .on{background:#ffb020;color:#14110c}[data-hud=lancetta] #spie .senza{background:none;color:#ff9a80}
+[data-hud=lancetta] #mano .cassa{fill:#0b0a09;stroke:#8d8674;stroke-width:1.6}[data-hud=lancetta] #mano :is(.vuoto,.spinta){stroke:none}[data-hud=lancetta] #mano .tacca{stroke:#f6eed8}[data-hud=lancetta] #mano text{fill:#f6eed8;font-weight:700}[data-hud=lancetta] #mano .sotto{fill:#cfc6ae;font-size:10.5px;font-weight:400;letter-spacing:0}[data-hud=lancetta] #manoL{fill:#ff7a2f}
+@media not all and ((pointer:coarse) or (max-width:600px)){
+  [data-hud=lancetta] #giri{border-radius:calc(var(--q)*.66);padding:calc(var(--q)*.06) calc(var(--q)*.17);gap:calc(var(--q)*.12)}
+  [data-hud=lancetta] #giriK{font-size:calc(var(--q)*.484)}
+  [data-hud=lancetta] .arco>svg:not(#quadA){display:none}[data-hud=lancetta] #giriN{display:none}
+  [data-hud=lancetta] #giri #quadA{display:block;stroke-width:1.3;overflow:visible}[data-hud=lancetta] #giri .arco :is(#quadA,.quadro){width:calc(var(--q)*1.2);height:calc(var(--q)*1.2)}
+  #quadA .fondoQ{fill:#0b0a09;stroke:#8d8674;stroke-width:1.6}#quadA .rossoQ{stroke:#ff4a2e;stroke-width:5}#quadA .taccaQ{stroke:#f6eed8}#quadA .grande{stroke-width:2.6}#quadA text{fill:#f6eed8;stroke:none;font-size:12.5px;font-weight:700;text-anchor:middle}#quadA .sottoQ{fill:#cfc6ae;font-size:10px;font-weight:400}#quadA #lanA{fill:#ff7a2f;stroke:none}
+  [data-hud=lancetta] #giriM{font-size:calc(var(--q)*.5);line-height:1}
+}
+
+/* ---------- SEGMENTI: vetro scuro, cifre accese, segmenti spenti dietro ---------- */
+[data-hud=segmenti] :is(#lapT,#giriK,#giriM,#turN){color:var(--lu);text-shadow:0 0 9px #5afff055}[data-hud=segmenti] #garaH>div b{color:var(--lu)}
+[data-hud=segmenti] #lapT:not(#x){font-size:26px}[data-hud=segmenti] #lapD{font-size:19px}[data-hud=segmenti] :is(#lapB,#lapS):not(#x){font-size:14px}
+[data-hud=segmenti] #garaH{font-size:16px;line-height:1.35}[data-hud=segmenti] #garaH>div :is(small,span){font-size:18px}
+[data-hud=segmenti] #msg{font-size:32px}
+[data-hud=segmenti] #giri{display:grid;grid-template:auto auto/auto auto auto auto;grid-template-areas:"barra barra barra barra" "vel mar tur cur";align-items:end;gap:calc(var(--q)*.08) calc(var(--q)*.18);padding:calc(var(--q)*.09) calc(var(--q)*.15)}[data-hud=segmenti] #giri.off{display:none}
+[data-hud=segmenti] #giri #barB{display:block;grid-area:barra;width:100%;height:calc(var(--q)*.22)}#barB path{fill:var(--lu);stroke:none}#barB .r{fill:#ff4a2e}#barB .no path{opacity:.13}#barB .no .r{opacity:.24}
+[data-hud=segmenti] #giriV2{grid-area:vel;display:grid;grid-template:auto auto/auto auto;gap:calc(var(--q)*.04) calc(var(--q)*.06);align-items:end;margin:0;min-width:0}
+[data-hud=segmenti] :is(#giriK,#giriM,#giriCm,#turN){position:relative;line-height:.8;font-weight:400}[data-hud=segmenti] #giriK{--hK:1.476em;grid-row:1/3;text-align:right;font-size:calc(var(--q)*.62)}
+/* il vetro spento: un 8 per ogni cifra, scritto dietro */
+[data-hud=segmenti] :is(#giriK,#giriM,#giriCm,#turN)::before{position:absolute;right:0;top:0;color:#7dfff612;text-shadow:none;content:"8"}[data-hud=segmenti] #giriK::before{content:"888"}[data-hud=segmenti] #turN::before{content:"−8,8"}[data-hud=segmenti] #giriCm::before{right:calc(var(--q)*.1);top:calc(var(--q)*.07)}
+[data-hud=segmenti] #spie{flex-direction:column;gap:3px;margin:0;grid-area:1/2}[data-hud=segmenti] #giriV2>span{grid-area:2/2;font-size:calc(var(--q)*.12);line-height:1}
+[data-hud=segmenti] #spie i{border-radius:2px;font-weight:400;background:#7dfff612;color:#6fc9c2}[data-hud=segmenti] #spie .on{background:#ffb020;color:#0d0a04}[data-hud=segmenti] #spie .senza{background:none;color:#ff9a80}
+[data-hud=segmenti] .arco{grid-area:mar}[data-hud=segmenti] .arco>svg,[data-hud=segmenti] #giriN,[data-hud=segmenti] #giri #mano{display:none!important}[data-hud=segmenti] #giri .quadro{position:static;width:auto;height:auto;display:block}
+[data-hud=segmenti] #giriM{display:block;font-size:calc(var(--q)*.78)}[data-hud=segmenti] #giri.lim #giriM{color:#ff5a3c}
+[data-hud=segmenti] #giri.turbo #turB{display:block;grid-area:tur;width:calc(var(--q)*.74);font-size:calc(var(--q)*.11);line-height:1.1;white-space:nowrap}#turN{display:block;width:max-content;min-width:1.73em;text-align:right;font-size:calc(var(--q)*.25);margin:calc(var(--q)*.06) 0 calc(var(--q)*.05)}
+#turB i{display:block;height:calc(var(--q)*.07);background:linear-gradient(90deg,var(--lu) calc(var(--p,0)*100%),#7dfff622 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 6.8%,#0000 0 8.45%);mask:repeating-linear-gradient(90deg,#000 0 6.8%,#0000 0 8.45%)}
+[data-hud=segmenti] #giriC{grid-area:cur;width:auto;font-size:calc(var(--q)*.11)}[data-hud=segmenti] #giriC b{width:auto;border-radius:4px;padding:calc(var(--q)*.07) calc(var(--q)*.1);font-size:calc(var(--q)*.4);color:#7dfff677}
+[data-hud=segmenti] #giriC.attiva b{color:var(--c)}[data-hud=segmenti] #giriC.attiva.pieno b{color:#04100f}[data-hud=segmenti] #giriC.pieno b::before{color:#0000}
+
+/* ---------- BACHECA: la disposizione di sempre con le lettere del listino ---------- */
+[data-hud=bacheca] :is(#tel,#giri,#garaH,#msg):not(#x){border-width:2px;border-style:solid}
+[data-hud=bacheca] #lapT:not(#x){font-size:25px}[data-hud=bacheca] #lapD{font-size:19px}[data-hud=bacheca] :is(#lapB,#lapS):not(#x){font-size:14px}[data-hud=bacheca] #garaH{font-size:15px}[data-hud=bacheca] #garaH>div :is(small,span){font-size:19px}
+[data-hud=bacheca] #giriK{--hK:1.4em;font-size:calc(var(--q)*.4)}[data-hud=bacheca] :is(#giriV2>span,#giriC>span){font-size:calc(var(--q)*.11)}
+[data-hud=bacheca] #spie i{font-size:14px;background:#33353a;color:#c9c7bb}[data-hud=bacheca] #spie .on{background:#ffb020;color:#111}[data-hud=bacheca] #spie .senza{background:none;color:#ff9a80}
+[data-hud=bacheca] #mano text{font-size:15px}[data-hud=bacheca] #mano .sotto{font-size:11px;fill:#cfcabb}
+
+/* ---------- finestre medie: le scritte piccole non seguono --q sotto la misura leggibile ---------- */
+@media (max-width:1250px){[data-hud] #giriV2>span,[data-hud] #giriC>span{font-size:12px}[data-hud] #spie i{font-size:11px;width:auto;min-width:26px;padding-left:4px;padding-right:4px}[data-hud=segmenti] #turB{font-size:12px!important}}
+
+/* ---------- TELEFONO (e finestre strette): plance basse, in alto a sinistra ---------- */
+@media (pointer:coarse),(max-width:600px){
+  [data-hud] #giriV2>span,[data-hud] #giriC>span{font-size:11px}[data-hud] #lapD{font-size:16px}[data-hud] :is(#lapB,#lapS):not(#x){font-size:11.5px}[data-hud] #giriC{gap:2px!important}
+  [data-hud] #garaH:not(#x){width:136px;min-width:0;font-size:13.5px;line-height:1.4}[data-hud] #garaH>div b{font-size:25px}[data-hud] #garaH>div :is(small,span){font-size:14px!important}
+  [data-hud=lancetta] #giri{padding:6px 9px 5px 6px!important;gap:5px!important}[data-hud=lancetta] #giriK{font-size:27px!important;line-height:.9}[data-hud=lancetta] #giriM{font-size:38px!important}[data-hud=lancetta] #spie i{font-size:9.5px!important;width:auto!important;min-width:0;padding:2px 4px!important}[data-hud=lancetta] #giriC b{width:36px;height:36px;font-size:24px!important;padding:0!important}[data-hud=lancetta] #garaH:not(#x){font-size:13px}[data-hud=lancetta] #garaH>div :is(small,span){font-size:13px!important}
+  [data-hud=lancetta] #tel #lapT{font-size:18px!important}
+  [data-hud=segmenti] #giri{--q:50px;grid-template-areas:"barra barra barra" "tur tur tur" "vel mar cur";grid-template-rows:auto auto auto;grid-template-columns:auto auto auto;justify-content:space-between;gap:2px 9px!important;padding:5px 8px 5px!important}
+  [data-hud=segmenti] #giri #barB{height:9px}[data-hud=segmenti] #giri.turbo #turB{width:auto}[data-hud=segmenti] #turB :is(span,b){display:none}[data-hud=segmenti] #turB i{height:3px;--lu:#58a6ff}
+  [data-hud=segmenti] #giriV2{gap:4px 4px}[data-hud=segmenti] #giriK{grid-area:1/1;font-size:30px!important}[data-hud=segmenti] #giriV2>span{grid-area:1/2}[data-hud=segmenti] #spie{grid-area:2/1/3/3;flex-direction:row;gap:3px!important;margin:0!important}[data-hud=segmenti] #spie i{font-size:11px!important;width:auto!important;min-width:0;flex:1;padding:1px 3px!important}
+  [data-hud=segmenti] #giriM{font-size:42px!important}[data-hud=segmenti] #giriC{width:auto!important;line-height:1}[data-hud=segmenti] #giriC b{font-size:25px!important;padding:3px 6px!important;border-width:1px}[data-hud=segmenti] #giriCm::before{right:6px;top:3px}
+  [data-hud=segmenti] #tel #lapT{font-size:20px!important}[data-hud=segmenti] #tel :is(#lapB,#lapS){font-size:12px}[data-hud=segmenti] #garaH:not(#x){font-size:14px}
+  [data-hud=bacheca] #giri{padding:3px 7px 3px 4px!important}[data-hud=bacheca] #giriK{font-size:27px!important}[data-hud=bacheca] #spie i{font-size:11px!important;width:auto!important;min-width:22px}[data-hud=bacheca] #tel #lapT{font-size:19px!important}[data-hud=bacheca] #tel :is(#lapB,#lapS){font-size:11px}[data-hud=bacheca] #tel{width:max-content}[data-hud=bacheca] #tel #lap{gap:0 14px}
+}
+/* il riquadro dei tempi sta sotto la plancia: ogni cruscotto ha la sua altezza */
+@media (pointer:coarse){[data-hud] #tel{top:74px}[data-hud=segmenti] #tel{top:79px}}
