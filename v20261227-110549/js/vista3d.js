@@ -7,7 +7,8 @@ import { lap } from './cronometro.js';
 import { car, tel, skids, input, angoloRuota, TUA, conAuto } from './fisica.js';
 import { gara, GARA, inGara } from './gara.js';
 import { linea, livelliLinea } from './assistenza.js';
-import { costruisciAuto, dimenticaCielo } from './carrozzeria.js';
+import {bordi,scarichi, lucida, finestrini, satinati, fotoCielo, buttaFoto } from './lucido.js';
+import { costruisciAuto, dimenticaCielo, tingiCielo } from './carrozzeria.js';
 import { usaV2 } from './forme2.js';
 import { inciampo, schedaVia, schedaTornata } from './rete.js';
 import { cerchioDi } from './cerchi.js';
@@ -41,8 +42,17 @@ function rnd(seed){ return ()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2
    - contrasto: quanta luce arriva dal sole e quanta dal cielo. Il totale resta uguale: più sole = ombre più scure e volumi più leggibili
    - calore: sole giallo e ombre azzurre. All'ombra arriva solo la luce del cielo, per questo nella realtà le ombre sono fredde
    - contatto: macchie scure sfumate sotto auto, alberi e gomme. Dove due cose si toccano la luce non entra: senza, gli oggetti sembrano galleggiare
+   - gommaCede: quanto si vede la gomma che si schiaccia sotto il carico. 1 = i millimetri veri della fisica, sopra li ingrandisce. A 0 com'era prima (26 dicembre 2026): tonda da ferma, e sollevata da terra quando si scarica
+   - ombraTerra: quanto l'ombra del sole parte attaccata all'oggetto. A 0 com'era prima (26 dicembre 2026): cominciava circa mezzo metro più in là, e sotto l'auto passava luce
    - riflessi: quanto vernice, vetri e cerchi dell'auto rispecchiano il cielo (carrozzeria.js). A 0 l'auto è opaca
+   - verniceLucida: il trasparente sopra il colore (lucido.js), con l'orizzonte che scorre sulle fiancate. A 0 la vernice opaca di prima
+   - vetriCielo: i finestrini riflettono il cielo vero della pista (una foto rifatta quando cambiano pista o ora, lucido.js). A 0 il vetro di prima
+   - cerchiSatinati: la ruvidezza dei cerchi (lucido.js): bassa = cromo, alta = satinato. A 0 i cerchi di prima
+   - verdeOra: di pomeriggio e al tramonto erba e alberi scaldano verso l'oliva. A 0 il verde di sempre
+   - soleOra: di pomeriggio e al tramonto il sole è più arancio, su tutto: strada, auto e cordoli. A 0 il sole di prima
+   - riflessiOra: quanto quel cielo riflesso prende i colori dell'ora scelta. A 0 è sempre mezzogiorno, com'era prima: al tramonto vetri e cerchi restavano azzurri
    - grana, macchie, gommata: il suolo (suolo.js). Granelli fini, chiazze larghe, e la striscia scura di gomma sulla traiettoria
+   - riflessoAsfalto, granaRiflesso: quanto l'asfalto visto di striscio riflette orizzonte e sole (suolo.js), e quanta grana resta in quel riflesso. A 0 il primo, asfalto opaco com'era prima (26 dicembre 2026)
    - latifoglie, varieta: gli alberi (alberi.js). Quanti non sono pini, e quanto sono diversi uno dall'altro
    - adesivi: quanto sono opachi strisce, numeri e particolari dipinti delle livree rispetto alla vernice (0 = lucidi uguali). Vale anche per le immagini delle auto importate
    - livrea: Merenders e Porchetta (livrea.js). 0 = come prima, 1 = un'immagine dipinta per auto (scelta di Lorenzo, 19 dicembre 2026), 2 = un foglio unico per tutte le auto della scena.
@@ -53,12 +63,19 @@ function rnd(seed){ return ()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2
      polvere, zolle e sassi alzati dalle ruote (vista2d.js); alone attorno a sole, stop, scintille e UFO (bagliore.js, solo a qualità alta e con la telecamera bassa). A 0 com'era prima
    - ruoteVeloci: quanto le razze si sfumano in un disco quando la ruota va forte (velo.js). A 0 razze sempre nette, com'era prima: a certe velocità sembrano ferme
    - effettiReplay: nel replay fumo, schizzi, scintille e segni neri rinascono dai numeri registrati (replay.js). A 0 come prima: niente fumo né scintille, segni della guida tutti già a terra */
-export const LUCE={luminosita:1.06, contrasto:0.72, calore:0.3, contatto:0.5, riflessi:0.5, grana:0.5, macchie:0.5, gommata:0.5, latifoglie:0.25, varieta:0.5, livrea:1, adesivi:0.6, segniMorbidi:0.5, segniTrama:0.6, ombraReplay:1, effettiReplay:1, cordoli:0.08, ghiaccio:0.7, vissuto:0.7, ciuffi:0.7, detriti:0.7, bagliore:0.5, volanti:1, ruoteVeloci:1};
+export const LUCE={luminosita:1.06, contrasto:0.72, calore:0.3, contatto:0.5, riflessi:0.5, grana:0.5, macchie:0.5, gommata:0.5, latifoglie:0.25, varieta:0.5, livrea:1, adesivi:0.6, segniMorbidi:0.5, segniTrama:0.6, ombraReplay:1, effettiReplay:1, cordoli:0.08, ghiaccio:0.7, vissuto:0.7, ciuffi:0.7, detriti:0.7, bagliore:0.5, volanti:1, ruoteVeloci:1, ombraTerra:1, riflessiOra:1, riflessoAsfalto:0.35, granaRiflesso:1, gommaCede:1.5, verniceLucida:1, vetriCielo:1, cerchiSatinati:.30, verdeOra:.6, soleOra:.4};
 /* CURVA DEI TONI. Lo schermo arriva a 1, la luce al sole anche a 1,5: senza curva i chiari si tagliano e diventano macchie piatte. Fino a 0,7 non tocco nulla,
    sopra comprimo in modo morbido, in parte un colore primario alla volta (da solo fa virare la sabbia al verde) e in parte tutti insieme (da solo fa virare il giallo all'arancio). Le curve già pronte di Three.js qui andavano male: Neutral chiudeva gli scuri
    (asfalto quasi nero), ACES sbiadiva il giallo dell'auto */
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
   'vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure; float m=max(color.r,max(color.g,color.b)); vec3 c=mix(color,1.-.09/max(color-.4,.001),step(.7,color)); return m>.7?mix(color*(1.-.09/(m-.4))/m,c,.6):c; }');
+/* VERDE DELL'ORA. La luce moltiplica il colore che trova: toglie, non aggiunge. I nostri verdi hanno pochissimo rosso e sotto il sole arancio restano verdi, mentre una foglia vera va verso l'oliva.
+   Qui il calore che manca si aggiunge alla luce ricevuta, in proporzione a quanto il colore è verde: strada, legno e scritte restano come sono. Vale per tutti i materiali opachi del paesaggio (Lambert);
+   le auto (Standard) non passano di qui. I tre numeri stanno in un Float32Array apposta: Three.js copia i vettori per ogni materiale, un array così invece resta uno solo per tutti */
+const VERDE=new Float32Array([1,1,1]); T.ShaderLib.lambert.uniforms.uTinta={value:VERDE};
+T.ShaderLib.lambert.fragmentShader=T.ShaderLib.lambert.fragmentShader.replace('uniform vec3 diffuse;','uniform vec3 diffuse;\nuniform vec3 uTinta;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+{ vec3 q=mix(vec3(1.),uTinta,clamp(1.8*(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,.001),0.,1.)); reflectedLight.directDiffuse*=q; reflectedLight.indirectDiffuse*=q; }`);
+const TINTE={Pomeriggio:{verde:[1.16,.95,.86],sole:0xffc873},Tramonto:{verde:[1.45,.84,.66],sole:0xff9445}};      // a cursore 1: quanto cambia il verde, e il colore verso cui va il sole
 /* gradi = altezza del sole sull'orizzonte (niente = quella di sempre, 58°). Cambia l'ombra, non da che parte viene */
 function puntaSole(gradi){ SOLE.copy(MEZZODI); if(gradi){ const e=gradi*Math.PI/180, l=MEZZODI.length(), k=l*Math.cos(e)/Math.hypot(MEZZODI.x,MEZZODI.z); SOLE.set(MEZZODI.x*k,l*Math.sin(e),MEZZODI.z*k); }
   SX.set(0,1,0).cross(SOLE).normalize(); SU.copy(SOLE).cross(SX).normalize(); }
@@ -70,14 +87,26 @@ export function luceUI3D(){
   G3.R.toneMappingExposure=LUCE.luminosita;
   G3.sun.intensity=tot*LUCE.contrasto; G3.sun.color.set(0xffffff).lerp(new T.Color(0xffd9a0),k);
   G3.cielo.intensity=tot*(1-LUCE.contrasto); G3.cielo.color.set(0xeaf3ff).lerp(new T.Color(0xa8ccff),k);
-  if(G3.ora&&G3.ora.luce){ const [s,fs,c,fc]=G3.ora.luce; G3.sun.color.set(s); G3.sun.intensity*=fs; G3.cielo.color.set(c); G3.cielo.intensity*=fc; }      // i cursori contano lo stesso: l'ora moltiplica
+  if(G3.ora&&G3.ora.luce){ const [s,fs,c,fc]=G3.ora.luce; G3.sun.color.set(s); G3.sun.intensity*=fs; G3.cielo.color.set(c); G3.cielo.intensity*=fc; }
+  { const t=G3.ora&&TINTE[G3.ora.nome], q=t?LUCE.verdeOra:0; for(let i=0;i<3;i++){ const d=t?t.verde[i]-1:0; VERDE[i]=1+q*d; SUOLO.tinta[i]=1+q*d*(i?1.15:1.5); }      /* l'erba è più satura degli alberi: si scalda di più */
+    if(t) G3.sun.color.lerp(new T.Color(t.sole),LUCE.soleOra); const k=t?q+'/'+LUCE.soleOra:''; if(G3.tinte!==k){ G3.tinte=k; buttaFoto(); } }      // la foto nei finestrini va rifatta coi colori nuovi
+       // i cursori contano lo stesso: l'ora moltiplica
   for(const m of G3.contatti){ m.material.opacity=LUCE.contatto*m.userData.forza; m.visible=LUCE.contatto>0; }
   for(const k of ['grana','macchie','gommata']) SUOLO[k].value=LUCE[k];
+  /* il colore riflesso è l'orizzonte dell'ora, un po' ingrigito: l'asfalto non è uno specchio. Senza paesaggio il cielo è una tinta piatta e satura, e va ingrigito molto di più: se no la strada diventa azzurra */
+  { const O=G3.ora, c=SUOLO.orizzonte.value; SUOLO.riflesso.value=LUCE.riflessoAsfalto; SUOLO.granaRif.value=LUCE.granaRiflesso; SUOLO.buche.value=O?0:1;
+    c.set(O?O.cielo.basso:0x58abe2).lerp(new T.Color(O?O.cielo.alto:0x58abe2),.25); const g=.3*c.r+.6*c.g+.1*c.b; c.lerp(new T.Color(g,g,g),O?.35:.8); }
   { const si=rifinita(); SUOLO.vissuto.value=si?LUCE.vissuto:0; DETRITI.q=si?LUCE.detriti:0; VOLANTI.si=LUCE.volanti>0; if(G3.ciuffi) G3.ciuffi.quanti(LUCE.ciuffi); if(G3.fumo){ const u=G3.fumo.material.uniforms; u.volume.value=si?1:0; u.luce.value.set(0xffffff); if(si&&G3.ora&&G3.ora.luce) u.luce.value.lerp(new T.Color(G3.ora.luce[0]),.55); } }
   GELO.forza.value=LUCE.ghiaccio; GELO.sole.value.copy(SOLE); GELO.tinta.value.copy(G3.sun.color); GELO.cielo.value.set(0x58abe2);
   bordoSegni();      // i bordi dei segni cambiano subito anche su quelli già a terra; la larghezza solo sui nuovi
   G3.bosco.vesti(LUCE.latifoglie,LUCE.varieta);
-  for(const m of [G3.carM,...G3.rivali.map(r=>r.M)].flatMap(M=>M.riflettono).concat(G3.ruote.mats)) m.envMapIntensity=2*LUCE.riflessi*m.userData.riflesso;
+  { const mats=[G3.carM,...G3.rivali.map(r=>r.M)].flatMap(M=>M.riflettono).concat(G3.ruote.mats), O=G3.ora, q=O?LUCE.riflessiOra:0, chiave=q?O.nome+q:'';
+    /* il cielo riflesso si rifà solo quando cambiano ora, pista o cursore: qualche centesimo di secondo una volta, niente a ogni fotogramma */
+    if((G3.cieloAuto||'')!==chiave){ G3.cieloAuto=chiave; tingiCielo(G3.R,q?O:null,q,mats); }
+    for(const m of mats) m.envMapIntensity=2*LUCE.riflessi*m.userData.riflesso;
+    if(LUCE.vetriCielo){ const d=G3.decor?G3.decor.children.map(o=>[o,o.visible]):[]; for(const [o] of d) o.visible=o===G3.bosco; try{ fotoCielo(G3.R,G3.S,G3.paesaggio,O,new T.Vector3(G3.cx,12,-G3.cy),[G3.decor]); } finally{ for(const [o,v] of d) o.visible=v; } }      // dell'arredo si tengono solo gli alberi
+    for(const M of [G3.carM,...G3.rivali.map(r=>r.M)]){ lucida(M,G3.R,O,LUCE.verniceLucida); finestrini(M,G3.R,O,LUCE.vetriCielo,true); satinati(M.riflettono[3],null,G3.R,O,LUCE.cerchiSatinati,mats[0].envMap); bordi(M.riflettono[1],LUCE.cerchiSatinati); scarichi(M,G3.R,O,LUCE.cerchiSatinati); }      // alcune auto disegnano le ruote coi materiali propri
+    satinati(G3.ruote.mats[1],G3.ruote.mats[2],G3.R,O,LUCE.cerchiSatinati,mats[0].envMap); bordi(G3.ruote.mats[0],LUCE.cerchiSatinati); G3.ruote.lisce(LUCE.cerchiSatinati>0); }
   /* livrea cambiata: si rifanno le auto (la tua subito, gli avversari al prossimo disegno). Prima segno il nuovo valore: rebuildCars richiama questa funzione */
   OPACO.value=LUCE.adesivi;
   if(G3.livrea!==LUCE.livrea){ G3.livrea=LUCE.livrea; G3.rebuildCars(G3.carId); G3.garaN=-1; }
@@ -89,7 +118,7 @@ export function init3D(){                  // una volta sola: accende la scheda 
   /* LA SCHEDA VIDEO CHE SE NE VA. Three.js ricarica da solo ciò di cui ha ancora l'originale. Del suolo no: le tele si svuotano appena copiate, per non tenerle doppie
      in memoria, quindi tornerebbe nero (voce 52). Si ridipinge tutto, come a un cambio pista. Il nostro ascoltatore viene dopo quello di Three.js, che è già di nuovo in piedi */
   R.domElement.addEventListener('webglcontextlost',schedaVia);
-  R.domElement.addEventListener('webglcontextrestored',()=>{ try{ dimenticaCielo(R); dimenticaBagliore(); ricostruisci3D(); } catch(e){ inciampo(e); } schedaTornata(); });
+  R.domElement.addEventListener('webglcontextrestored',()=>{ try{ dimenticaCielo(R); G3.cieloAuto=''; buttaFoto(); dimenticaBagliore(); ricostruisci3D(); } catch(e){ inciampo(e); } schedaTornata(); });
   montaScena(R); return true;
 }
 /* Cambio pista: butto la scena vecchia e ne monto una nuova. La memoria della scheda video non si libera da sola:
@@ -225,7 +254,7 @@ function montaScena(R){
   pianta(42,PISTA.alberi,minX+e,minY+e,maxX-e,maxY-e,false);
   if(e>0){ const den=PISTA.alberi/((bw-2*e)*(bh-2*e)), fascia=bw*bh-(bw-2*e)*(bh-2*e); pianta(43,Math.round(1.5*den*fascia),minX,minY,maxX,maxY,true); }
   const paesaggio=creaPaesaggio(S);      // prima del bosco: dove c'è un oggetto non si pianta un albero
-  const bosco=piantaBosco(paesaggio?trees.filter(t=>!paesaggio.occupato(t[0],t[1],2.8*t[2])):trees,paesaggio?PISTA.paesaggio:PISTA.ambiente), q=new T.Quaternion(), sv=new T.Vector3(), pv=new T.Vector3();
+  const piantati=paesaggio?trees.filter(t=>!paesaggio.occupato(t[0],t[1],2.8*t[2])):trees, bosco=piantaBosco(piantati,paesaggio?PISTA.paesaggio:PISTA.ambiente), q=new T.Quaternion(), sv=new T.Vector3(), pv=new T.Vector3();
 
   // ---- tutto l'arredo della pista sta in un gruppo, così sul piazzale si nasconde con un interruttore
   const decor=new T.Group(), bordi=stendiBordi(maglia,LUCE.cordoli), gelo=stendiGhiaccio(maglia,SUOLO.rumore); if(gelo) decor.add(gelo); decor.add(ty,bosco,bordi); S.add(decor);
@@ -239,7 +268,7 @@ function montaScena(R){
     lista.forEach(([x,y,s],k)=>{ s=Math.min(s,(Math.min(x-minX,maxX-x,y-minY,maxY-y)+0.3)/raggio);      // sul bordo della mappa la macchia si stringe, se no finisce nel vuoto
       const gx=(HmR(x+1,y)-HmR(x-1,y))/2, gy=(HmR(x,y+1)-HmR(x,y-1))/2; qc.setFromUnitVectors(su,no.set(-gx,1,gy).normalize()); I.setMatrixAt(k,m4.compose(pv.set(x,HmR(x,y)+0.06,-y),qc,sv.set(2*raggio*s,1,2*raggio*s))); });
     I.renderOrder=1; I.userData.forza=forza; contatti.push(I); decor.add(I); };
-  stendi(tyres.map(t=>[t[0],t[1],1]),1.05,1); stendi(trees,2.4,0.7);
+  stendi(tyres.map(t=>[t[0],t[1],1]),1.05,1); stendi(piantati,2.4,0.7);      /* solo dove l'albero c'è davvero: il paesaggio ne toglie, e sull'Originale restavano 74 macchie senza albero */
   // ---- tribuna accanto al traguardo, sul lato esterno: gradoni con pubblico, tettoia corta sui posti in alto
   { const i=8, side=tmapAt(CL[i][0]-TAN[i][1]*30,CL[i][1]+TAN[i][0]*30)===WALL?1:-1;
     const nx=-TAN[i][1]*side, ny=TAN[i][0]*side, o=mezza(i)+KERBW+GRASSW+4;
@@ -359,7 +388,7 @@ function montaScena(R){
 
 export const zRuota=(ws,T=stato.T)=>Math.max(T/2,0.81+0.13*Math.min(ws,2.5));      /* T: carreggiata (i segni passano quella dell'auto che li ha fatti) */      // ruote ingrandite: le sposto in fuori, se no entrerebbero nella scocca
 /* la posa serve anche al garage (menuauto.js): stessa auto, stessa fisica, stessa esagerazione delle sospensioni */
-export function poseCar(M,x,y,h,phi,th,delta,a,b,ex,showWheels,rd=[0,0,0,0],zb=0,air=null,cambers=null,b3=null){
+export function poseCar(M,x,y,h,phi,th,delta,a,b,ex,showWheels,rd=[0,0,0,0],zb=0,air=null,cambers=null,b3=null,carichi=null){
   const g=M.g; g.position.set(x,air?air.z:Hm(x,y),-y); g.rotation.set(0,h,0);
   /* MOTORE FISICO 3D (Versione 18): l'auto ha un orientamento vero, anche su un fianco o capovolta. Si mette tutta l'auto con il quaternione del corpo rigido
      (fisica: x avanti, y sinistra, z su; qui: X avanti, Y su, Z destra, quindi (w,x,y,z) diventa (x,z,−y,w)). L'origine del modello è il suolo sotto il
@@ -389,8 +418,16 @@ export function poseCar(M,x,y,h,phi,th,delta,a,b,ex,showWheels,rd=[0,0,0,0],zb=0
   const wp=[[a,-stato.T/2],[a,stato.T/2],[-b,-stato.T/2],[-b,stato.T/2]];   // nel modello 3D +Z locale = destra dell'auto
   /* auto importata: le ruote si disegnano dove le ha il modello (passo disegnato M.passoDis), attorno al centro tra gli assi della fisica; la fisica usa il passo vero */
   if(M.passoDis){ const c=(a-b)/2; wp[0][0]=wp[1][0]=c+M.passoDis/2; wp[2][0]=wp[3][0]=c-M.passoDis/2; }
+  /* GOMMA CHE CEDE COL CARICO. La fisica la tratta da molla: si schiaccia di carico / rigidezza (cursore «Rigidezza verticale della gomma»). In rd c'è già la parte che CAMBIA col carico, ma non quella da ferma:
+     la gomma statica era disegnata tonda, a filo d'asfalto, e una scarica (l'interna in curva, le dietro in staccata) restava sollevata fino a 12 mm pur toccando. Qui il centro scende anche di quella.
+     Non si deforma niente: il fondo finisce sotto la strada, che lo nasconde, e resta un piatto alla quota giusta. Sopra 1 il cursore ingrandisce tutto il cedimento, statico e no: a carico zero torna sempre tonda.
+     Nel replay il carico registrato è tagliato a metà del peso: lì si ingrandisce solo la parte statica */
+  const q=b3&&P.ruoteV?LUCE.gommaCede:0, cede=i=>{ const st=P.mass*9.81*(i<2?P.wf:1-P.wf)/2, Fz=carichi?carichi[i].Fz||0:st; return (q*st+Math.max(0,q-1)*(Fz-st))/P.kPneu; };
+  /* LEVA. Le ruote ingrandite sono disegnate più in fuori di quelle della fisica (zRuota: anche 30 cm per parte). Quando l'auto rolla rispetto alla strada, quella leva alzava la gomma interna e affondava l'esterna
+     di 1-2 cm. Qui ogni ruota torna alla distanza da terra che ha nella fisica. "storta" = di quanto sale l'auto verso sinistra per ogni metro, meno la pendenza della strada; mai più di 5 cm (in volo o ribaltata non serve) */
+  const storta=q?2*(b3.q[2]*b3.q[3]+b3.q[0]*b3.q[1])-(gy*ch-gx*sh):0, leva=(w,i)=>Math.min(1,q)*Math.max(-.05,Math.min(.05,(i%2?-1:1)*Math.max(0,(w.z??wz)-stato.T/2)*storta));
   M.wheels.forEach((w,i)=>{
-    w.hold.position.set(wp[i][0],(w.r??wr)+rd[i],Math.sign(wp[i][1])*(w.z??wz));   // la ruota segue il suolo vero: sale sui dossi, scende nelle buche
+    w.hold.position.set(wp[i][0],(w.r??wr)+rd[i]-(q?cede(i)+leva(w,i):0),Math.sign(wp[i][1])*(w.z??wz));   // la ruota segue il suolo vero: sale sui dossi, scende nelle buche
     /* convergenza (attorno alla verticale) e camber (attorno all'asse lungo), esagerati come il rollio: quelli veri sono pochi gradi. tetto a 25 gradi */
     const sx=i%2?-1:1, conv=-sx*(i<2?P.convF:P.convR)*D2R, cam=sx*-(cambers?cambers[i]:(i<2?P.camF:P.camR))*D2R, esag=v=>Math.max(-0.44,Math.min(0.44,v*(b3?1:ex)));      /* col 3D camber e convergenza veri: dopo un urto il camber esagerato faceva ruote storte */
     w.hold.rotation.set(esag(cam),(i<2?angoloRuota(delta,-wp[i][1]):0)+esag(conv),0,'YXZ'); w.hold.visible=showWheels;
@@ -562,7 +599,8 @@ function segniReplay(G,RP){
    Chi è fuori inquadratura non si disegna */
 function nomeSopra(A){ const c=document.createElement('canvas'); c.width=256; c.height=64; const x=c.getContext('2d'), scrivi=()=>{ x.clearRect(0,0,256,64); targhetta(x,A,128,32); }; scrivi();
   const tx=new T.CanvasTexture(c); tx.colorSpace=T.SRGBColorSpace; document.fonts.load('700 40px "Barlow Condensed"').then(()=>{ scrivi(); tx.needsUpdate=true; }).catch(()=>{});
-  const s=new T.Sprite(new T.SpriteMaterial({map:tx,toneMapped:false,depthTest:false})); s.renderOrder=10; return s; }
+  /* bianco un filo più basso: sopra 0,975 il bagliore (bagliore.js) lo scambierebbe per una luce e il nome si sfocherebbe */
+  const s=new T.Sprite(new T.SpriteMaterial({map:tx,color:new T.Color().setScalar(.88),toneMapped:false,depthTest:false})); s.renderOrder=10; return s; }
 /* nel plastico le auto sono vicinissime e i nomi si coprirebbero: lì basta un bollino del loro colore */
 function bollino(col){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); x.fillStyle=col; x.strokeStyle='#111'; x.lineWidth=9; x.beginPath(); x.arc(32,32,25,0,7); x.fill(); x.stroke(); const tx=new T.CanvasTexture(c); tx.colorSpace=T.SRGBColorSpace; const s=new T.Sprite(new T.SpriteMaterial({map:tx,toneMapped:false,depthTest:false})); s.renderOrder=9; return s; }
 /* PIAZZOLE: un pezzetto di griglia per ognuna, coi punti appoggiati al terreno ogni mezzo metro (segue le pendenze), e una sola immagine con tutti i numeri: un ordine di disegno in tutto.
@@ -583,7 +621,7 @@ function rivali3D(G,dt,ex,raggio,plast){
   const ws=+$('wheelS').value||2;
   if(G.garaN!==gara.id||G.rivali.some(r=>r.M.ws!==ws||r.M.regola!==stato.ruote||r.M.forme!==stato.forme||r.M.battistrada!==r.A.P.gomma||r.M.cerchio!==cerchioDi(r.A.P.car,stato.cerchio))){ togliRivali(G); if(G.garaN!==gara.id){ togliGriglia(G); if(inGara()) dipingiGriglia(G); } G.garaN=gara.id; if(inGara()) for(const A of gara.auto) if(A!==TUA) conAuto(A,()=>{ const M=G.buildCar({...CAR(),col:A.col,acc:A.acc,num:A.num},false,1+G.rivali.length), nome=nomeSopra(A), punto=bollino(A.col); G.S.add(M.g,nome,punto); G.contatti.push(M.sotto); G.rivali.push({A,M,nome,punto,rot:[0,0,0,0]}); }); luceUI3D(); }
   const RP=stato.replay; for(const [k0,{A,M,nome,punto,rot}] of G.rivali.entries()){ const q0=RP?RP.rivali&&RP.rivali[k0]:null, c=RP?q0||A.car:A.car, t=A.tel, si=RP?!!q0&&!!t.out&&Math.hypot(c.x-RP.posa.x,c.y-RP.posa.y)<300:!!t.out&&(plast||Math.hypot(c.x-cam.x,c.y-cam.y)<raggio);      /* nel replay (replay.js) la posa registrata al posto di quella vera */ M.g.visible=si; nome.visible=si&&GARA.nomi&&!plast; punto.visible=si&&plast; if(!si) continue;
-    conAuto(A,()=>poseCar(M,c.x,c.y,c.h,c.phi,c.th,c.delta,t.a,t.b,ex,true,c.b3?c.rd:c.air?[-.1,-.1,-.1,-.1]:c.rd,c.zb,c.b3?null:c.air?c:null,q0?q0.camber:t.out.map(o=>o.camber),c.b3||null));
+    conAuto(A,()=>poseCar(M,c.x,c.y,c.h,c.phi,c.th,c.delta,t.a,t.b,ex,true,c.b3?c.rd:c.air?[-.1,-.1,-.1,-.1]:c.rd,c.zb,c.b3?null:c.air?c:null,q0?q0.camber:t.out.map(o=>o.camber),c.b3||null,RP?null:t.out));
     const R=.32*ws; M.wheels.forEach((w,i)=>{ const gi=q0?q0.gira[i]:t.out[i].gira; rot[i]-=gi*(RP?RP.dtSim:dt)/(w.r||R); w.spin.rotation.z=rot[i]; giraRuota(w,gi/(w.r||R)); }); M.sotto.visible=LUCE.contatto>0&&!c.air; M.stop.color.set((q0?q0.brake:A.input.brake)>.05?0xff2a1c:0x8f120d);
     const KC=RP&&RP.cam, vicino=KC?Math.hypot(c.x-KC.p[0],c.y-KC.p[1],c.z-KC.p[2])*Math.tan(KC.fov*Math.PI/360)*2*.17:1e9, k=G.basso||KC?Math.min(2.6,vicino):256*scalaNomi()/(G.ppm3||10); nome.scale.set(k,k/4,1); nome.position.set(c.x,(c.air?c.z:Hm(c.x,c.y))+2.5+k*.24,-c.y-1.7*Math.abs(Math.sin(c.h)));      // se l'auto punta in su o in giù sullo schermo è più alta: la targhetta sale di mezza auto, se no copre il muso
     if(plast){ const q=15/(G.ppm3||10); punto.scale.set(q,q,1); punto.position.set(c.x,Hm(c.x,c.y)+2,-c.y); } }
@@ -608,7 +646,7 @@ export function draw3D(dt){
   /* REPLAY (replay.js): si disegna la posa registrata al posto dell'auto vera, che resta ferma dov'era. C ha gli stessi nomi di car */
   const RP=stato.replay, C=RP?RP.posa:car;
   /* dal cofano niente rollio esagerato: la telecamera è attaccata all'auto vera e il cofano le salirebbe davanti */
-  poseCar(G.carM,C.x,C.y,C.h,C.phi,C.th,C.delta,a,b,bassa()&&stato.view==='cofano'?1:ex,true,C.b3?C.rd:C.air?[-0.1,-0.1,-0.1,-0.1]:C.rd,C.zb,C.b3?null:C.air?C:null,RP?C.cambers:t.out.map(o=>o.camber),C.b3||null);
+  poseCar(G.carM,C.x,C.y,C.h,C.phi,C.th,C.delta,a,b,bassa()&&stato.view==='cofano'?1:ex,true,C.b3?C.rd:C.air?[-0.1,-0.1,-0.1,-0.1]:C.rd,C.zb,C.b3?null:C.air?C:null,RP?C.cambers:t.out.map(o=>o.camber),C.b3||null,RP?null:t.out);
   const VG=bassa()?telecameraGuida(dt,stato.view==='cofano'?puntoCofano(G.carM):null):null;      // telecamera di guida bassa (telecamera.js): dopo la posa, perché il cofano si misura sull'auto già montata
   { const R=0.32*(+$('wheelS').value||1), dr=RP?RP.dtSim:dt; G.carM.wheels.forEach((w,i)=>{ const gi=RP?C.gira[i]:t.out[i].gira; wheelRot[i]-=gi*dr/(w.r||R); w.spin.rotation.z=wheelRot[i]; giraRuota(w,gi/(w.r||R)*(RP&&dr>0&&dt>0?Math.min(1,dr/dt):1)); }); }      /* al rallentatore la ruota sullo schermo va piano: le razze tornano a vedersi */   // ogni ruota gira alla sua velocità: ferma se bloccata, più svelta se pattina
   G.carM.sotto.visible=LUCE.contatto>0&&!C.air&&!(C.b3&&(RP?C.su:tel.su??1)<0.9);      // in volo ci pensa l'ombra a macchia staccata dall'auto; col 3D inclinata oltre ~25° la macchia (attaccata alla scocca) andrebbe sotto l'asfalto e diventerebbe un pannello scuro
@@ -707,6 +745,9 @@ export function draw3D(dt){
      SX e SU sono i due assi della mappa, perpendicolari ai raggi del sole */
   const cs=G.sunT||(G.sunT=new T.Vector3()); cs.set(lx,hy,-ly); const u=cs.dot(SX), v=cs.dot(SU); cs.addScaledVector(SX,Math.round(u/punto)*punto-u).addScaledVector(SU,Math.round(v/punto)*punto-v);
   G.sun.target.position.copy(cs); G.sun.position.copy(cs).addScaledVector(SOLE,solL?solL/SOLE.length():1);
+  /* STACCO DELL'OMBRA. La mappa delle ombre confronta due distanze dal sole e serve un margine, se no il suolo fa ombra a sé stesso (righe scure).
+     Il margine è una parte della profondità della lampada: 0,0008 su 600 m erano quasi 50 cm, più della luce sotto la scocca. Col cursore a 1 sono 6 cm. Il plastico resta com'era */
+  { const prof=sc.far-sc.near, q=plast?0:LUCE.ombraTerra; G.sun.shadow.bias=q?-(.0008*prof*(1-q)+.06*q)/prof:-0.0008; }
   if(!G.calda) scalda(G);
   G.disegna();
 }

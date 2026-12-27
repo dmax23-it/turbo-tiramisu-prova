@@ -82,3 +82,6 @@
 @media(max-width:700px){#pilF .foto .eV{flex-basis:56%}}
 /* zoom a destra, in colonna sopra il dado; «Centra» a sinistra: in mezzo c'è la faccia */
 #pilF .eZ{position:absolute;right:12px;top:10px;display:grid;gap:7px}#pilF .eZ button,#pilF .eC{min-width:44px;min-height:44px;padding:0 10px;font-size:20px;line-height:1;background:#fdf6e3}#pilF .eC{position:absolute;left:12px;top:10px;font-size:13px}#pilF .eC[hidden]{display:none}#pilF .eA{margin:14px 0 4px;font:500 14px/1.35 var(--testo);color:#5b4a3c}
+
+/* codice del pilota */
+#pilF .eQ{border-top:2px solid #d8c9ae;padding-top:12px;margin-bottom:0}#pilF .eQ .eS{flex-wrap:nowrap}#pilF .eQ input{flex:1 1 auto;min-width:0;min-height:44px;padding:0 10px;border:2px solid #2a1f1b;border-radius:8px;background:#fff;color:#24150f;font:500 16px var(--testo);-webkit-user-select:text;user-select:text}#pilF .eQ p{margin:6px 0 0;min-height:1.3em;font:500 14px/1.3 var(--testo);color:#5b4a3c}

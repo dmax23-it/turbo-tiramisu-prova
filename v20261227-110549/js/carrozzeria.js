@@ -5,6 +5,7 @@ import { disegnaGomma, battistradaValido } from './gomme.js';
 import { IMPORTATE } from './importate.js';
 import { stato } from './stato.js';
 import { P } from './parametri.js';
+import { trasparente, cristallo, dimenticaCupola } from './lucido.js';
 import { misureRuote } from './misure.js';
 import { FORME3 } from './forme3.js';
 import { FORME2, ritoccoImportata, usaV2, usaV3, banco, scurisci } from './forme2.js';
@@ -25,18 +26,23 @@ const LC=h=>new T.Color(h), NERO=0x16171a;
    quindi un punto molto chiaro riempie di colpo tutta la faccia e sembra un adesivo bianco. Il lampo del sole lo fa già la luce della scena, più morbido */
 /* una cupola per ogni disegnatore (WebGLRenderer): un'immagine preparata da uno non si può usare nell'altro. Il garage (menuauto.js) ha il suo */
 const cieli=new WeakMap();
-function cieloFinto(R){
-  if(cieli.has(R)) return cieli.get(R); let cielo;
+function cieloFinto(R,ora=null,quanto=1){
+  if(cieli.has(R)) return cieli.get(R).texture;
   const s=new T.Scene(), g=new T.SphereGeometry(50,24,16), p=g.attributes.position, c=[], alto=LC(0x3f8fe0), orizzonte=LC(0xa9bdd2), erba=LC(0x4d5a30), k=new T.Color();
-  for(let i=0;i<p.count;i++){ const y=p.getY(i)/50; if(y>0) k.copy(orizzonte).lerp(alto,Math.sqrt(y)); else k.copy(erba).multiplyScalar(1+0.5*y); c.push(k.r,k.g,k.b); }
+  /* i colori dell'ora (paesaggio.js), mescolati quanto dice il cursore. Dalla parte del sole un chiarore largo e morbido, senza disco (vedi sopra); la terra prende la tinta della foschia */
+  let sole=null, luce=null; if(ora){ alto.lerp(LC(ora.cielo.alto),quanto); orizzonte.lerp(LC(ora.cielo.basso).multiplyScalar(.75),quanto); sole=new T.Vector3(...ora.cielo.sole).normalize(); luce=LC(ora.cielo.luce); if(ora.luce) erba.lerp(LC(ora.foschia[0]),.25*quanto); }
+  for(let i=0;i<p.count;i++){ const y=p.getY(i)/50; if(y>0) k.copy(orizzonte).lerp(alto,Math.sqrt(y)); else k.copy(erba).multiplyScalar(1+0.5*y);
+    if(sole&&y>-.05){ const q=(p.getX(i)*sole.x+p.getY(i)*sole.y+p.getZ(i)*sole.z)/50; k.lerp(luce,.55*quanto*ora.cielo.alone*Math.pow(Math.max(0,q),4)); } c.push(k.r,k.g,k.b); }
   g.setAttribute('color',new T.Float32BufferAttribute(c,3));
   const cup=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,toneMapped:false})); s.add(cup);
-  const pm=new T.PMREMGenerator(R); cielo=pm.fromScene(s,0.02).texture; pm.dispose(); g.dispose(); cup.material.dispose();
-  cieli.set(R,cielo); return cielo;
+  const pm=new T.PMREMGenerator(R), cielo=pm.fromScene(s,0.02); pm.dispose(); g.dispose(); cup.material.dispose();
+  cieli.set(R,cielo); return cielo.texture;
 }
+/* rifà la cupola coi colori dell'ora (null = quelli di sempre) e la dà ai materiali che la usano. Quella vecchia si restituisce alla scheda video, se no la memoria cresce a ogni cambio */
+export function tingiCielo(R,ora,quanto,materiali){ const v=cieli.get(R); cieli.delete(R); const t=cieloFinto(R,ora,quanto); for(const m of materiali) if(m.envMap) m.envMap=t; if(v) v.dispose(); }
 
 /* la scheda video è tornata dopo essersene andata: la cupola stava solo nella sua memoria, va rifatta (altrimenti vernice e vetri riflettono il nero) */
-export const dimenticaCielo=R=>cieli.delete(R);
+export const dimenticaCielo=R=>{ cieli.delete(R); dimenticaCupola(R); };
 
 /* raccoglie triangoli e colori; ogni faccia ha la sua luce (facce piatte: lo stile low poly del gioco) */
 export class Pezzo{
@@ -52,6 +58,13 @@ export class Pezzo{
     for(let k=0;k+1<sez.length;k++){ const A=sez[k], B=sez[k+1], m=med([...A,...B]); for(let i=0;i<n;i++){ const j=(i+1)%n; this.tri(A[i],A[j],B[j],m,col); this.tri(A[i],B[j],B[i],m,col); } }
     const tutti=med(sez.flat()); for(const s of [sez[0],sez[sez.length-1]]){ const m=med(s); for(let i=0;i<n;i++) this.tri(m,s[i],s[(i+1)%n],tutti,col); }
     return this; }
+  /* SCARICHI (27 dicembre 2026). Si disegnano dentro il pezzo opaco come tutto il resto, ma si segna quali triangoli sono: stacca() li porta in un pezzo a sé, col metallo vero.
+     Si segnano i posti e non le coordinate, così le forme possono ancora alzare o abbassare tutto dopo. foro = il buio della bocca: un disco nero 4 mm oltre la punta p, che guarda verso D */
+  tubi(fn,foro=0){ const a=this.p.length; fn(); (this.segni||=[]).push([a,this.p.length,foro]); return this; }
+  foro(p,D,r,n=12){ const q=Math.hypot(...D), d=D.map(v=>v/q), u0=Math.abs(d[1])<.9?[0,1,0]:[1,0,0], cr=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]], s0=cr(d,u0), k=Math.hypot(...s0), s=s0.map(v=>v/k), u=cr(s,d), m=p.map((v,i)=>v+d[i]*.004), P=t=>m.map((v,i)=>v+(Math.cos(t)*s[i]+Math.sin(t)*u[i])*r);
+    return this.tubi(()=>{ for(let i=0;i<n;i++) this.tri(m,P(i/n*2*Math.PI),P((i+1)/n*2*Math.PI),p.map((v,j)=>v-d[j]),LC(0x060607)); },1); }
+  stacca(){ if(!this.segni||this.u.length) return null; const m=new Pezzo(), via=new Uint8Array(this.p.length); for(const foro of [0,1]){ if(foro) m.bocche=m.p.length/3; for(const [a,b,f] of this.segni) if(f===foro) for(let i=a;i<b;i++) if(!via[i]){ m.p.push(this.p[i]); m.c.push(this.c[i]); via[i]=1; } }
+    this.p=this.p.filter((_,i)=>!via[i]); this.c=this.c.filter((_,i)=>!via[i]); this.segni=null; return m; }
   /* scatola: centro, misure, e quanto si stringe in alto (1 = dritta) */
   scatola(x,y,z,l,h,w,colore,sl=1,sw=1){ const r=(Y,a,b)=>[[x-l/2*a,Y,z-w/2*b],[x+l/2*a,Y,z-w/2*b],[x+l/2*a,Y,z+w/2*b],[x-l/2*a,Y,z+w/2*b]]; return this.prisma([r(y-h/2,1,1),r(y+h/2,sl,sw)],colore); }
   forma(){ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(this.p,3)); g.setAttribute('color',new T.Float32BufferAttribute(this.c,3)); g.computeVertexNormals();
@@ -75,7 +88,7 @@ function gommaVera({w,r,rc}){ const h=r-rc, l=w/2, rb=rc*.20/.196; return new T.
 export const ADESIVI={value:.6};
 export function sovrapponi(mat){ mat.onBeforeCompile=s=>{ s.uniforms.livOpaco=ADESIVI; s.fragmentShader='uniform float livOpaco;\n'+s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',
   '#include <color_fragment>\n#ifdef USE_MAP\n vec4 liv=texture2D(map,vMapUv);\n vec3 lc=liv.a>.004?sRGBTransferEOTF(vec4(liv.rgb/liv.a,1.)).rgb:vec3(0.);\n diffuseColor.rgb=mix(diffuseColor.rgb,lc,liv.a);\n#endif')
-    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n#ifdef USE_MAP\n roughnessFactor=mix(roughnessFactor,1.,liv.a*livOpaco);\n#endif'); };
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n#ifdef USE_MAP\n roughnessFactor=mix(roughnessFactor,1.,liv.a*livOpaco);\n#endif'); trasparente(mat,s); };
   mat.customProgramCacheKey=()=>'livrea'; }
 /* l'immagine come tela 1024×1024: domani un editor di livree ci disegnerà sopra (strisce, numeri, adesivi). flipY spento: le UV dei file glTF contano dall'alto.
    L'angolo in alto a sinistra (UV 0,0) si svuota sempre: lì puntano i triangoli senza UV (parafanghi, sotto) */
@@ -101,7 +114,7 @@ export function materialiRuote(R){ const env=cieloFinto(R); return {opaco:stdAut
    La forma è la stessa di prima, triangolo per triangolo: cambia solo come si consegna. Il fantasma e il garage non raggruppano (serve solo in gara) */
 const PARAF_VS=s=>{ s.uniforms.uParaf=s.uParaf; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float parafango; uniform vec4 uParaf;')
   .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=dot(uParaf,vec4(equal(vec4(parafango),vec4(1.,2.,3.,4.))));'); };
-function conParafanghi(m,u){ m.onBeforeCompile=s=>{ s.uParaf=u; PARAF_VS(s); }; m.customProgramCacheKey=()=>'parafanghi'; return m; }
+function conParafanghi(m,u){ m.onBeforeCompile=s=>{ s.uParaf=u; PARAF_VS(s); trasparente(m,s); }; m.customProgramCacheKey=()=>'parafanghi'; return m; }
 
 /* vere = true: ruote della misura vera (misureRuote), zr non serve. false: la regola vecchia, identica a prima */
 /* unisci: disegno raggruppato (voce 30). Dal 24 dicembre 2026 vale anche con le ruote vere: prima no, e da quando sono di serie la gara era tornata da 134 a 321 ordini di disegno.
@@ -113,7 +126,7 @@ export function costruisciAuto(C,ghost,ws,zr0,R,vere=false,unisci=false){
   unisci=unisci&&!ghost&&!IM;
   const std=(ruv,met,forza,o={})=>{ const m=stdAuto(env,ruv,met,forza,{...lati,...o}); mats.push(m); riflettono.push(m); return m; };
   const bianco=ghost?new T.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.5,...lati}):null, velo=ghost?new T.MeshBasicMaterial({colorWrite:false}):null; if(ghost) mats.push(bianco,velo);
-  const VERNICE=bianco||std(0.52,0,0.42), OPACO=bianco||std(...RUOTA.opaco), VETRO=bianco||std(0.5,0.2,2.2), METALLO=bianco||std(...RUOTA.metallo);
+  const VERNICE=bianco||std(0.52,0,0.42), OPACO=bianco||std(...RUOTA.opaco), VETRO=bianco||std(0.5,0.2,2.2), METALLO=bianco||std(...RUOTA.metallo), TUBI=bianco||std(...RUOTA.metallo); if(VERNICE!==bianco) { VERNICE.onBeforeCompile=s=>trasparente(VERNICE,s); VETRO.onBeforeCompile=s=>cristallo(VETRO,s); }
   const FARI=bianco||new T.MeshBasicMaterial({vertexColors:true,...lati}), STOP=bianco||new T.MeshBasicMaterial({vertexColors:true,...lati}); if(!ghost) mats.push(FARI,STOP);
   /* il fantasma si disegna in due passate: prima solo la profondità, poi il colore. Così si vede il guscio esterno e non tutti i pezzi interni sovrapposti */
   const posa=(dove,pz,mat,ombra)=>{ const g=pz.isBufferGeometry?pz:pz.forma(), m=new T.Mesh(g,mat); m.castShadow=ombra&&!ghost; if(ghost){ const v=new T.Mesh(g,velo); v.renderOrder=4; m.renderOrder=5; dove.add(v); } dove.add(m); return m; };
@@ -164,6 +177,7 @@ export function costruisciAuto(C,ghost,ws,zr0,R,vere=false,unisci=false){
   if(!IM){ const q=vere&&C.gomme?misureRuote(C,ws).reduce((p,m)=>m.z-m.Wd/2<p.z-p.Wd/2?m:p):null; sottoscocca({C,x0,x1,opa,ver,COL,cambia:F2&&extra2.sotto,zr:q?q.z:zr0,lr:q?q.Wd/2:.13*Math.min(ws,2.5)},fondo); }
   if(IM&&IM.img&&!ghost){ VERNICE.map=telaImportata(IM,R); sovrapponi(VERNICE); }      /* importata con la sua immagine: vetri, fari e griglie dipinti sopra la vernice */
   const verF=unisci?ver.forma():null;      // unisci: la vernice si posa dopo i parafanghi, insieme a loro
+  const tubi=ghost?null:opa.stacca(), scarico=tubi&&{m:posa(body,tubi,OPACO,true),bocche:tubi.bocche,opaco:OPACO,metallo:TUBI};      // lucido.js, scarichi(): metallo o com'erano
   if(!unisci) posa(body,ver,VERNICE,true); posa(body,opa,OPACO,true); posa(body,vet,VETRO,false); posa(body,far,FARI,false); posa(body,sto,STOP,false);
 
   /* ---- parafanghi: un arco attorno a ogni ruota. Le ruote del gioco sono più grandi del vero (cursore "Dimensione ruote"), quindi l'arco segue la LORO misura.
@@ -222,7 +236,7 @@ export function costruisciAuto(C,ghost,ws,zr0,R,vere=false,unisci=false){
   const veli=ghost?null:[0,1].map(k=>{ const m=MR&&MR[k], kr=m?m.rc/.196:1, kz=m?m.w/.26:1; return {chiave:C.cerchio,kr,kz,k:[C.cerchio,kr.toFixed(4),kz.toFixed(4)].join(' ')}; });
   /* regola: quella chiesta, anche per le importate (che hanno sempre le loro ruote: propria), se no la vista 3D le ricostruirebbe a ogni fotogramma */
   if(IMP) return {body,veli,wheels,parafanghi,yr:IMP.yr,gioco:.07,mats,riflettono,stop:ghost?null:STOP,len:IMP.len,ox:IMP.ox,ws,cerchio:C.cerchio,regola:vere?'vere':'vecchia',rMed,propria:true,passoDis:IMP.passo,forme:stato.forme,battistrada:tipoG};
-  return {body,veli,wheels,parafanghi,yr,gioco:RI-rr-.02,mats,riflettono,stop:ghost?null:STOP,len,ox,ws,cerchio:C.cerchio,regola:vere?'vere':'vecchia',rMed:MR?rMed:.32*ws,forme:stato.forme,battistrada:tipoG,uParaf,ruote:unisci?[0,1].map(k=>{ const m=MR&&MR[k];      /* un disegno per assale: la chiave dice a ruote3d.js quali sono uguali anche su auto diverse */
+  return {body,scarico,veli,wheels,parafanghi,yr,gioco:RI-rr-.02,mats,riflettono,stop:ghost?null:STOP,len,ox,ws,cerchio:C.cerchio,regola:vere?'vere':'vecchia',rMed:MR?rMed:.32*ws,forme:stato.forme,battistrada:tipoG,uParaf,ruote:unisci?[0,1].map(k=>{ const m=MR&&MR[k];      /* un disegno per assale: la chiave dice a ruote3d.js quali sono uguali anche su auto diverse */
     return m?{gom:ASSE[k].gom,gomC:ASSE[k].gomC,cer:ASSE[k].cer,kg:tipoG+' '+[m.r,m.rc,m.w].map(v=>v.toFixed(4)).join(' '),kc:C.cerchio+' '+[m.rc,m.w].map(v=>v.toFixed(4)).join(' ')}:{...VECCHIA,cer,kg:tipoG+' vecchia',kc:C.cerchio}; }):null};
 }
 

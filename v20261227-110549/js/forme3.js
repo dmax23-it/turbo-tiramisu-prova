@@ -92,7 +92,7 @@ porchetta(k){ const {ver,opa,vet,far,sto,x0,x1,COL,attr}=k, B=k.banco(k), {fA,rA
     /* paraurti alto e pieno, tondo negli angoli, che si fonde col fianco */
     const u=[[-1.005,x0+.36],[-.985,x0+.20],[-.90,x0+.05],[-.74,x0-.045],[-.42,x0-.085],[.42,x0-.085],[.74,x0-.045],[.90,x0+.05],[.985,x0+.20],[1.005,x0+.36]];
     B.lama(ver,u,[[.18,.36],[.03,.36],[-.015,.44],[-.015,.60],[.02,.675],[.18,.69]],COL); B.lama(opa,u.slice(1,-1).map(([z,x])=>[z*.96,x]),[[.16,.315],[.04,.315],[.03,.365],[.16,.37]],NERO);
-    B.piastra(ver,x0-.105,B.rett(0,.535,.46,.12),.03,TARGA,-1); due(z=>attr.disco(opa,x0-.03,.375,z*.58,.062,.20,CROMO,12)); }
+    B.piastra(ver,x0-.105,B.rett(0,.535,.46,.12),.03,TARGA,-1); due(z=>{ opa.tubi(()=>attr.disco(opa,x0-.03,.375,z*.58,.062,.20,CROMO,12)); opa.foro([x0-.13,.375,z*.58],[-1,0,0],.048); }); }
   return B.posa(p.fondo,{archi:[{stretto:1,fuori:.0,alto:.035},{stretto:1,fuori:.06,alto:.05}],scarico:[.05,.38]}); },
 
 /* MERENDERS V3 = classe G passo lungo. Tutto piatto e verticale: parabrezza quasi dritto, cofano rialzato tra due parafanghi bassi con le frecce sopra, fari tondi nella faccia,

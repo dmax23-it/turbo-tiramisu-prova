@@ -3,6 +3,7 @@ import { stato, $ } from './stato.js';
 import { P, CARS, carPreset, DT, g, cedimento, SL, fabbrica, altBar } from './parametri.js';      // g: gravità, serve alle bilance e al pendolo del gancio
 import { nuovaAuto, conAuto, step } from './fisica.js';
 import { costruisciAuto, dimenticaCielo } from './carrozzeria.js';
+import {bordi,scarichi, lucida, finestrini, satinati } from './lucido.js';
 import { inciampo } from './rete.js';
 import { CERCHI, cerchioDi } from './cerchi.js';
 import { poseCar, zRuota, LUCE } from './vista3d.js';
@@ -151,6 +152,7 @@ function mostra(k){
   const A=conAuto(G.A,()=>costruisciAuto({...Cd,L:p.wb,T:p.tr,wid:Cd.wid+(p.tr-Cd.T),dT:p.tr-Cd.T,cerchio:cer},false,ws,zRuota(ws),G.R,stato.ruote==='vere'));
   const gr=new T.Group(), tilt=new T.Group(); gr.add(tilt); tilt.add(A.body,...A.wheels.map(w=>w.hold));
   for(const m of A.riflettono) m.envMapIntensity=2*LUCE.riflessi*m.userData.riflesso;
+  satinati(A.riflettono[3],null,G.R,null,LUCE.cerchiSatinati,A.riflettono[0].envMap); bordi(A.riflettono[1],LUCE.cerchiSatinati); scarichi(A,G.R,null,LUCE.cerchiSatinati); finestrini(A,G.R,null,LUCE.vetriCielo,false); lucida(A,G.R,null,LUCE.verniceLucida);      // la stessa vernice della pista, con la luce di mezzogiorno del garage
   gr.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
   const blocchi=[0,1,2,3].map(()=>{ const b=new T.Mesh(new T.BoxGeometry(1.1,1,0.75),new T.MeshStandardMaterial({color:0x9a7448,roughness:0.9})); b.castShadow=b.receiveShadow=true; b.visible=false; G.S.add(b); return b; });
   G.M={...A,g:gr,tilt,blocchi}; G.S.add(gr);

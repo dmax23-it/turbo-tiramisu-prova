@@ -1,5 +1,6 @@
 import { materialiRuote } from './carrozzeria.js';
 import { creaVeli } from './velo.js';
+import { liscia } from './lucido.js';
 
 /* =====================================================================
    LE RUOTE DI TUTTE LE AUTO, INSIEME (Tre Dino, voce 30, 19 dicembre 2026)
@@ -24,6 +25,7 @@ export function creaRuote(T,R,max){
   function sfoltisci(){ for(const [k,I] of gomme) if(!I.count){ via(I); gomme.delete(k); }
     for(const [k,c] of cerchi) if(!c[0].opaco.count&&!c[1].opaco.count){ for(const l of c){ via(l.opaco); via(l.lucido); } cerchi.delete(k); } }
   const metti=(I,W)=>{ if(I.count<max) I.setMatrixAt(I.count++,W); };
+  let liscio=false; const lisce=si=>{ liscio=si; for(const c of cerchi.values()) for(const l of c) liscia(l.lucido.geometry,si); };      // canale dei cerchi satinati (lucido.js); vale anche per i cerchi che arrivano dopo
   /* modelli: le auto raggruppate (M.ruote), solo quelle visibili. Va chiamata dopo la posa di tutte le auto */
   function aggiorna(modelli){
     veli.aggiorna(modelli);      // il disco sfumato davanti alle razze quando la ruota va forte (velo.js)
@@ -33,10 +35,10 @@ export function creaRuote(T,R,max){
         if(i===0) w.spin.updateWorldMatrix(true,false); else w.hold.updateWorldMatrix(false,true);      // la prima ruota aggiorna anche auto e inclinazione, le altre solo sé stesse
         const A=M.ruote[i<2?0:1], W=w.spin.matrixWorld;
         const cor=w.corsa&&A.gomC, kg=cor?A.kg+' corsa':A.kg; let g=gomme.get(kg); if(!g){ g=copie(cor?A.gomC:A.gom,mat.opaco,true); gomme.set(kg,g); }      // forme prese dalla prima auto con quella misura: sono uguali su tutte
-        let c=cerchi.get(A.kc); if(!c){ c=A.cer.map(q=>({opaco:copie(q.opaco,mat.opaco,false),lucido:copie(q.lucido,mat.metallo,false)})); cerchi.set(A.kc,c); }
+        let c=cerchi.get(A.kc); if(!c){ c=A.cer.map(q=>({opaco:copie(q.opaco,mat.opaco,false),lucido:copie(q.lucido,mat.metallo,false)})); cerchi.set(A.kc,c); lisce(liscio); }
         const l=c[i%2]; metti(g,W); metti(l.opaco,W); metti(l.lucido,W); }); }
     for(const I of gruppo.children){ I.visible=I.count>0; if(I.visible) I.instanceMatrix.needsUpdate=true; }
     if(gomme.size>16||cerchi.size>16) sfoltisci();
   }
-  return {gruppo,veli:veli.gruppo,aggiorna,mats:[mat.opaco,mat.metallo,veli.mat]};
+  return {gruppo,lisce,veli:veli.gruppo,aggiorna,mats:[mat.opaco,mat.metallo,veli.mat]};
 }

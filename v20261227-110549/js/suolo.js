@@ -8,7 +8,10 @@ import { N, CL, TAN, RL, RCURV, HALF, KERBW, GRASSW, minX, minY, maxX, maxY, inT
    ===================================================================== */
 
 /* valori dei tre cursori, letti direttamente dalla scheda video */
-export const SUOLO={ grana:{value:0}, macchie:{value:0}, gommata:{value:0}, rumore:{value:null}, vissuto:{value:0} };
+export const SUOLO={ tinta:new Float32Array([1,1,1]), grana:{value:0}, macchie:{value:0}, gommata:{value:0}, rumore:{value:null}, vissuto:{value:0},
+  /* RIFLESSO RADENTE. L'asfalto è ruvido, ma visto di striscio riflette quasi tutto: lontano prende il colore dell'orizzonte, verso il sole basso fa la scia, e ogni avvallamento cambia l'angolo e si vede.
+     riflesso = forza, granaRif = quanta grana ci resta dentro, orizzonte = colore riflesso, buche = 1 sulle piste senza paesaggio (vista3d.js li riempie in luceUI3D) */
+  riflesso:{value:0}, granaRif:{value:0}, orizzonte:{value:new T.Color()}, buche:{value:0} };
 
 /* rosso = granelli, verde = macchie larghe, blu = macchie medie. Si ripete senza giunture perché i punti oltre il bordo sono quelli dall'altra parte */
 function immagineRumore(){
@@ -45,10 +48,11 @@ function postoInStrada(){
 }
 
 /* aggiunge due righe al programma della scheda video che colora il terreno. "grigio" riconosce l'asfalto dal colore (poco saturo e scuro): l'erba ingiallisce a chiazze, l'asfalto no */
-function colora(h){
-  Object.assign(h.uniforms,{uGrana:SUOLO.grana,uMacchie:SUOLO.macchie,uGommata:SUOLO.gommata,uRumore:SUOLO.rumore,uVissuto:SUOLO.vissuto});
+function colora(h){ h.uniforms.uTinta={value:SUOLO.tinta};      // il verde dell'ora, più caldo sull'erba che sugli alberi (vista3d.js)
+ 
+  Object.assign(h.uniforms,{uGrana:SUOLO.grana,uMacchie:SUOLO.macchie,uGommata:SUOLO.gommata,uRumore:SUOLO.rumore,uVissuto:SUOLO.vissuto,uRiflesso:SUOLO.riflesso,uGranaRif:SUOLO.granaRif,uOrizzonte:SUOLO.orizzonte,uBuche:SUOLO.buche});
   h.vertexShader=h.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 gomma,strada; varying vec3 vGomma,vStrada; varying vec2 vMondo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGomma=gomma; vStrada=strada; vMondo=(modelMatrix*vec4(position,1.)).xz;');
-  h.fragmentShader=h.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uRumore; uniform float uGrana,uMacchie,uGommata,uVissuto; varying vec3 vGomma,vStrada;\nvec3 dado(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }\n/* riga larga 2w a distanza d, con f = metri per pixel: da lontano sbiadisce invece di lampeggiare */ float riga(float d,float w,float f){ return clamp((w-d)/f+.5,0.,1.)*min(1.,2.*w/f); } varying vec2 vMondo;').replace('#include <map_fragment>',`#include <map_fragment>
+  h.fragmentShader=h.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uRumore; uniform float uGrana,uMacchie,uGommata,uVissuto,uRiflesso,uGranaRif,uBuche; uniform vec3 uOrizzonte; float lucido=0.; varying vec3 vGomma,vStrada;\nvec3 dado(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }\n/* riga larga 2w a distanza d, con f = metri per pixel: da lontano sbiadisce invece di lampeggiare */ float riga(float d,float w,float f){ return clamp((w-d)/f+.5,0.,1.)*min(1.,2.*w/f); } varying vec2 vMondo;').replace('#include <map_fragment>',`#include <map_fragment>
   { vec3 a=texture2D(uRumore,vMondo/8.).rgb-.5, b=texture2D(uRumore,mat2(.8,.6,-.6,.8)*vMondo/61.).rgb-.5; vec3 c=diffuseColor.rgb;
     float hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b)), sat=smoothstep(.35,.6,(hi-lo)/max(hi,.001)), grigio=(1.-sat)*(1.-smoothstep(.12,.3,hi)), verde=step(c.r,c.g)*step(c.b,c.g)*sat;
     c*=1.+uGrana*(.8*a.r+.45*a.b);
@@ -73,7 +77,21 @@ function colora(h){
         float orlo=smoothstep(mz-2.1,mz-.15,al+1.6*a.g+.8*b.b); p=mix(p,vec3(.155,.125,.085)*(.8+.6*a.r),orlo*.5*V);      // terra portata dal vento sui bordi
         c=mix(c,p,grigio); }
       if(verde>.01){ float u=1.-smoothstep(.1,2.4,al-mz+1.5*a.g+1.2*b.b), z=smoothstep(.12,.32,b.g+.5*a.b); c=mix(c,vec3(.17,.125,.055)*(.8+.7*a.r),verde*V*min(.85,.75*u*u+.28*z)); c*=1.+.16*V*verde*a.b; } }      // erba consumata accanto all'asfalto e a chiazze
-    diffuseColor.rgb=max(c,0.); }`.replaceAll('LARGA',LARGA.toFixed(1)));
+    /* quanto è lucido questo punto. "netto" = quanto è chiaro senza la grana: gommata, crepe e rappezzi scuri riflettono meno, se no il riflesso li cancellerebbe */
+    if(uRiflesso>0.){ float netto=clamp(c.g/max(.2,1.+uGrana*(.8*a.r+.45*a.b))/max(diffuse.g*.065,.001),.3,1.3);
+      /* LA GRANA NEL RIFLESSO. Un granello più piccolo di un punto dello schermo si accende e si spegne a ogni fotogramma. Qui non è mai più piccolo di un punto e mezzo: di vicino è quello vero (3 cm), più lontano si passa
+         via via a granelli grandi il doppio, dissolvendo gli uni negli altri. Si contano i metri di asfalto che stanno in un punto, nella direzione schiacciata dalla vista di taglio. Il rumore ha media zero: niente fasce */
+      vec2 px=dFdx(vMondo), py=dFdy(vMondo); float L=log2(max(1.,max(length(px),length(py))*1.5/.031)), i=floor(L), t=L-i, m=8.*exp2(i);
+      float g=mix(textureGrad(uRumore,vMondo/m,px/m,py/m).r,textureGrad(uRumore,vMondo/m*.5+.37,px/m*.5,py/m*.5).r,t)-.5; g/=sqrt(t*t+(1.-t)*(1.-t));
+      lucido=grigio*max(0.,1.+uGranaRif*1.05*g*(1.-.85*smoothstep(.6,3.6,L))+.9*b.g)*netto;
+      if(uBuche>0.) lucido*=mix(1.,smoothstep(.35,.95,netto),uBuche); }      // il fondo di una buca non vede l'orizzonte: dove il disegno è scuro il riflesso si spegne, se no la buca si leggerebbe meno
+    diffuseColor.rgb=max(c,0.); }`.replaceAll('LARGA',LARGA.toFixed(1))).replace('#include <opaque_fragment>',`
+  if(lucido>.01){ vec3 V=normalize(vViewPosition); float F=pow(1.-clamp(dot(normal,V),0.,1.),6.);      // legge di Fresnel: quasi niente a picco, tutto di striscio
+    if(uBuche>0.){ vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; lucido*=mix(1.,clamp(dot(normal,directLight.direction)/max(dot(su,directLight.direction),.05),0.,1.4),uBuche); }      // i fianchi in ombra di una conca restano in ombra
+    vec3 M=normalize(V+directLight.direction); float s=.5*pow(max(dot(normal,M),0.),28.);      // la scia. directLight è il sole già moltiplicato per l'ombra: all'ombra sparisce
+    float luce=clamp(directLight.color.g/max(directionalLights[0].color.g,.001),0.,1.);      // sotto un'auto o un albero manca anche buona parte di quel cielo
+    outgoingLight=mix(outgoingLight,uOrizzonte,min(.9,uRiflesso*lucido*F*(.3+.7*luce)))+uRiflesso*lucido*F*s*directLight.color*.32; }
+  #include <opaque_fragment>`);
 }
 /* solo grana e macchie, per cordoli e righe: senza l'attributo "gomma" la scheda video legge zero, cioè niente striscia gommata */
 export const soloGrana=materiale=>{ materiale.onBeforeCompile=colora; };

@@ -29,7 +29,6 @@ export let P = {
   lamMu:0.45,                       // attrito della lamiera che striscia sull'asfalto: acciaio su asfalto 0,4-0,5; frena l'auto sul fianco o sul tetto
   muroH:0.9,                        // altezza della barriera di gomme, m: sopra non spinge. 4 gomme impilate ≈ 90 cm
   muroMu:0.35,                      // attrito della carrozzeria che striscia sulla barriera
-  fis3d:0,                          // motore fisico: 0 = piano (di sempre), 1 = 3D (Versione 18, js/fisica3d.js): la scocca è un corpo rigido e può ribaltarsi
   ruoteV:1, mRuota:35, kPneu:220000, bsIst:0.5,   // ruota vera: acceso o spento, massa di una ruota completa (cerchio, gomma, freno, mezza sospensione) in kg, rigidezza verticale della gomma in N/m
   aria:0.42, rotola:14,             // cosa frena l'auto anche a gas aperto: aria (N per ogni (m/s)², cioè mezza densità dell'aria × Cx × superficie frontale) e rotolamento (N per ogni m/s)
   /* motore: coppia massima (N·m), a quanti giri, quota che resta ai bassi e al regime massimo, freno motore (quota della coppia massima) */

@@ -38,8 +38,10 @@ export const pickP=o=>{const r={}; o=o&&separa({...o}); for(const k in DEF) if(o
   if('springF' in r) for(const k of ['convF','convR','ack','camF','camR','recF','recR','camS','alaF','alaR']) if(!(k in r)) r[k]=DEF[k];       // assetti salvati prima di camber, convergenza, Ackermann e ali
   if('springF' in r){ if(!GOMME[r.gomma]) r.gomma=gommaSerie(r.car); if(!('tWet' in r)) r.tWet=GOMME[r.gomma].tWet; for(const k of SUONO_KEYS) if(!(k in r)) r[k]=SUONO_GOMME[r.gomma][k]; }       // salvati prima dei tipi di gomma: quella di serie dell'auto, coi loro numeri
   if(r.car==='dieta') Object.assign(r,{car:'delizia_integrale',wb:2.48,tr:1.50});       // la Dieta Integrale non c'è più (23 dicembre 2026): si riparte sulla Delizia, che ha la sua meccanica
-  /* salvati col motore piano (tolto il 24 dicembre 2026): lo stile di guida era tarato per quello, quindi si prende quello di serie. Auto e assetto restano i tuoi */
-  if(o&&o.fis3d===0) for(const k of CHIAVI_GUIDA) if(k in r) r[k]=k==='muR'?conLarghe(DEF.muR,r.car):DEF[k];
+  /* salvati col motore piano (tolto il 24 dicembre 2026): lo stile di guida era tarato per quello, quindi si prende quello di serie. Auto e assetto restano i tuoi.
+     fis3d (0 = piano, 1 = 3D) non esiste più: si legge solo nei salvataggi vecchi. Da solo non basta, perché fino al 26 dicembre 2026 lo zero finiva anche in quelli nuovi e lo stile si perdeva a ogni ricarica.
+     Il segno che li distingue è il tipo di gomma: è nato poche ore dopo l'addio al motore piano, quindi chi ce l'ha è stato salvato col 3D */
+  if(o&&o.fis3d===0&&!('gomma' in o)) for(const k of CHIAVI_GUIDA) if(k in r) r[k]=k==='muR'?conLarghe(DEF.muR,r.car):DEF[k];
   return r;};   // solo chiavi note, tipi giusti
 /* ---- LE MIE AUTO: come gli assetti, ma solo le chiavi dell'auto, in un elenco a parte ---- */
 const KC='banco.auto.v1';

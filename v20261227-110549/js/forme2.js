@@ -140,7 +140,7 @@ generale(k){ const {ver,opa,vet,far,sto,x0,x1,COL,ACC,attr}=k, B=banco(k), {fA,r
   B.lama(ver,[[-.95,x0+.10],[-.80,x0-.03],[.80,x0-.03],[.95,x0+.10]],[[.30,1.12],[0,1.09],[0,1.17],[.30,1.185]],COL); p.nastro(opa,x0+.36,x0+.22,0,.84,NERO,.014);
   B.lama(ver,[[-1.01,x0+.22],[-.95,x0-.03],[-.70,x0-.085],[.70,x0-.085],[.95,x0-.03],[1.01,x0+.22]],[[.10,.52],[0,.52],[-.02,.57],[-.02,.63],[0,.68],[.10,.68]],CROMO);
   B.lama(opa,[[-.86,x0+.14],[-.6,x0+.02],[.6,x0+.02],[.86,x0+.14]],[[.14,.38],[0,.38],[-.02,.50],[.14,.50]],NERO);
-  due(z=>attr.disco(opa,x0-.02,.40,z*.40,.05,.22,GRIGIO,10));
+  due(z=>{ opa.tubi(()=>attr.disco(opa,x0-.02,.40,z*.40,.05,.22,GRIGIO,10)); opa.foro([x0-.13,.40,z*.40],[-1,0,0],.038); });
   return B.posa(p.fondo,{archi:[{fuori:.0,alto:.05},{fuori:.0,alto:.055}],scarico:[.05,.40]}); },
 
 /* CLASSICA V2 (stile stripe). Berlinetta a tre volumi: maschera nera con quattro fari tondi, bottone giallo in mezzo, montanti sottili, codino che si alza, quattro stop tondi */
@@ -203,7 +203,7 @@ bonnet(k){ const {ver,opa,vet,far,sto,x0,x1,COL,ACC,TETTO,attr}=k, B=banco(k), {
   /* CODA: stop verticali, targa, paraurti nero con la marmitta tonda in mezzo */
   due(z=>{ B.piastra(opa,x0-.006,B.rett(z*.66,.84,.19,.35,.04),.05,NERO,-1); B.piastra(sto,x0-.022,B.rett(z*.66,.87,.145,.24,.03),.04,BIANCO,-1); far.scatola(x0-.02,.71,z*.66,.03,.05,.145,ARANCIO); });
   B.piastra(ver,x0-.015,B.rett(0,.78,.36,.12),.03,0xd9dcd6,-1); ver.scatola(x0-.02,.90,0,.03,.03,.30,CROMO);
-  B.lama(opa,[[-.88,x0+.20],[-.80,x0-.01],[-.55,x0-.06],[.55,x0-.06],[.80,x0-.01],[.88,x0+.20]],[[.14,.36],[0,.36],[-.03,.43],[-.02,.55],[.14,.55]],NERO); due(z=>attr.disco(opa,x0-.08,.40,z*.085,.052,.18,GRIGIO,10));
+  B.lama(opa,[[-.88,x0+.20],[-.80,x0-.01],[-.55,x0-.06],[.55,x0-.06],[.80,x0-.01],[.88,x0+.20]],[[.14,.36],[0,.36],[-.03,.43],[-.02,.55],[.14,.55]],NERO); due(z=>{ opa.tubi(()=>attr.disco(opa,x0-.08,.40,z*.085,.052,.18,GRIGIO,10)); opa.foro([x0-.17,.40,z*.085],[-1,0,0],.040); });
   return B.posa(p.fondo,{archi:[{fuori:.02,alto:.055,col:'#1b1d21'},{fuori:.0,alto:.055,col:'#1b1d21'}],scarico:[.03,.40]}); },
 
 /* LUNGA V2 (stile twin). Gran turismo a coda tronca: muso affusolato coi fari sotto vetro, bocca ovale, tre branchie sul fianco, tetto che scende in un arco solo, becco al posto dell'alettone */
@@ -237,7 +237,7 @@ twin(k){ const {ver,opa,vet,far,sto,x0,x1,COL,ACC,attr}=k, B=banco(k), {fA,rA}=B
   /* CODA tronca: becco, pannello incavato scuro, quattro stop tondi, due scarichi per lato */
   B.lama(ver,[[-.86,x0+.18,-.04],[-.70,x0-.03,.02],[.70,x0-.03,.02],[.86,x0+.18,-.04]],[[.34,1.17],[.02,1.23],[-.02,1.30],[.34,1.215]],COL);
   B.piastra(opa,x0-.010,B.rett(0,.92,1.60,.32,.08),.05,SCURO,-1); due(z=>{ for(const q of [.60,.36]){ attr.disco(ver,x0-.02,.93,z*q,.115,.05,CROMO,12); attr.disco(sto,x0-.036,.93,z*q,.095,.05,BIANCO,12); } });
-  due(z=>ver.scatola(x0-.02,.665,z*.60,.08,.07,.44,CROMO,.8,.95)); B.lama(opa,[[-.80,x0+.16],[-.55,x0+.02],[.55,x0+.02],[.80,x0+.16]],[[.16,.37],[-.01,.37],[-.01,.52],[.16,.52]],NERO); due(z=>{ for(const q of [.34,.46]) attr.disco(opa,x0-.04,.42,z*q,.048,.20,GRIGIO,10); });
+  due(z=>ver.scatola(x0-.02,.665,z*.60,.08,.07,.44,CROMO,.8,.95)); B.lama(opa,[[-.80,x0+.16],[-.55,x0+.02],[.55,x0+.02],[.80,x0+.16]],[[.16,.37],[-.01,.37],[-.01,.52],[.16,.52]],NERO); due(z=>{ for(const q of [.34,.46]){ opa.tubi(()=>attr.disco(opa,x0-.04,.42,z*q,.048,.20,GRIGIO,10)); opa.foro([x0-.14,.42,z*q],[-1,0,0],.036); } });
   return B.posa(p.fondo,{archi:[{fuori:.0,alto:.05},{fuori:.0,alto:.055}],scarico:[.06,.42]}); },
 
 /* PORCHETTA TURBO V2. Occhioni tondi in cima a due parafanghi in cresta, cofano infossato in mezzo, parabrezza dritto (59°, come lo vuole Lorenzo), tetto che scende in un arco solo,
@@ -276,7 +276,7 @@ porchetta(k){ const {ver,opa,vet,far,sto,x0,x1,COL,ACC,attr}=k, B=banco(k), {fA,
     opa.prisma(V.slice(1).map(([x,y,l])=>[[x,y-.055,-l],[x,y+.012,-l],[x,y+.012,l],[x,y-.055,l]]),NERO); ver.prisma([[x0+.48,1.175,.55],[x0+.14,1.225,.62]].map(([x,y,l])=>[[x,y-.03,-l],[x,y+.012,-l],[x,y+.012,l],[x,y-.03,l]]),COL); for(let i=0;i<4;i++) opa.scatola(x0+.43-i*.075,1.198+i*.011,0,.03,.03,.82,NERO); }
   { const q=[[-.88,x0+.17],[-.74,x0+.03],[-.50,x0-.03],[.50,x0-.03],[.74,x0+.03],[.88,x0+.17]]; B.lama(opa,q,[[.10,.665],[-.012,.665],[-.012,.825],[.10,.825]],NERO); B.lama(sto,q.map(([z,x])=>[z*1.003,x]),[[.10,.685],[-.022,.685],[-.022,.80],[.10,.80]],BIANCO);
     B.lama(ver,q.map(([z,x])=>[z*1.03,x-.03]),[[.14,.40],[.01,.40],[-.02,.48],[-.02,.62],[.02,.655],[.14,.655]],COL); B.lama(opa,q.map(([z,x])=>[z*1.036,x-.036]),[[.06,.60],[-.022,.60],[-.022,.632],[.06,.632]],NERO); }
-  B.piastra(ver,x0-.092,B.rett(0,.52,.44,.11),.03,0xd9dcd6,-1); opa.scatola(x0+.02,.40,0,.14,.05,1.10,NERO); due(z=>{ for(const q of [.40,.50]) attr.disco(opa,x0-.06,.405,z*q,.045,.20,GRIGIO,10); });
+  B.piastra(ver,x0-.092,B.rett(0,.52,.44,.11),.03,0xd9dcd6,-1); opa.scatola(x0+.02,.40,0,.14,.05,1.10,NERO); due(z=>{ for(const q of [.40,.50]){ opa.tubi(()=>attr.disco(opa,x0-.06,.405,z*q,.045,.20,GRIGIO,10)); opa.foro([x0-.16,.405,z*q],[-1,0,0],.034); } });
   return B.posa(p.fondo,{archi:[{fuori:.0,alto:.05},{fuori:.0,alto:.055}],scarico:[.05,.41]}); },
 
 /* DUE CAVILLI V2. La lumaca: cofano a ogiva stretto con le nervature, faroni su una sbarra, parafanghi a onda staccati dal cofano, tetto di tela in un arco unico */
@@ -370,7 +370,7 @@ catorcham(k){ const {ver,opa,vet,far,sto,x0,x1,COL,ACC,attr}=k, B=banco(k), {fA,
   due(z=>{ const fx=fA+.30, fy=.98, fz=z*.47; B.tubo(opa,[[fx-.06,.72,z*.36],[fx-.04,.94,fz]],.022,NERO); attr.faro(ver,fx,fy,fz,.055,-.24,-.05,COL,.128,.10,.995); attr.faro(ver,fx,fy,fz,.128,-.05,.015,CROMO,.134,.10,.995); attr.faro(far,fx,fy,fz,.118,.005,.040,FARO,.085,.10,.995); far.scatola(fx-.02,.78,z*.47,.07,.05,.05,ARANCIO); B.tubo(opa,[[fx-.05,.78,z*.38],[fx-.02,.78,z*.47]],.012,NERO);
     const zi=B.m15[0].zi+.03, my=B.mozzo(0); for(const [y,h] of [[.36,-.10],[.62,.12]]) for(const d of [.20,-.20]) B.tubo(opa,[[fA+d,y,z*.36],[fA,my+h,z*zi]],.018,GRIGIO); B.tubo(ver,[[fA-.02,.68,z*.39],[fA-.02,my-.05,z*(zi-.08)]],.045,ACC,8); B.tubo(opa,[[fA+.12,.44,z*.36],[fA+.12,my,z*zi]],.013,CROMO); });
   /* scarico sul fianco destro col coprifiamma */
-  for(let i=0;i<4;i++) B.tubo(opa,[[fA-.42-i*.10,.60,.46],[fA-.46-i*.10,.55,.60],[fA-.62-i*.08,.45,.655]],.024,GRIGIO); B.tubo(opa,[[fA-.55,.44,.66],[rA+.62,.42,.70]],.055,CROMO,8); B.tubo(opa,[[rA+.64,.42,.70],[rA+.54,.42,.73]],.040,NERO,8);
+  for(let i=0;i<4;i++) B.tubo(opa,[[fA-.42-i*.10,.60,.46],[fA-.46-i*.10,.55,.60],[fA-.62-i*.08,.45,.655]],.024,GRIGIO); opa.tubi(()=>B.tubo(opa,[[fA-.55,.44,.66],[rA+.62,.42,.70]],.055,CROMO,8)); B.tubo(opa,[[rA+.64,.42,.70],[rA+.54,.42,.73]],.040,NERO,8);
   /* parabrezza con cornice, cruscotto, volante */
   { const a=[pa-.02,.985,.47], b=[pa-.17,1.27,.43]; vet.prisma([a,b].map(([x,y,l])=>[[x,y,-l],[x+.015,y,-l],[x+.015,y,l],[x,y,l]]),VETRO); B.tubo(ver,[[a[0],a[1],-a[2]],[b[0],b[1],-b[2]],[b[0],b[1],b[2]],[a[0],a[1],a[2]]],.018,CROMO); }
   opa.scatola(pa-.10,.88,0,.06,.16,.98,PELLE); opa.prisma([[pa-.24,.90],[pa-.27,.895]].map(([x,y])=>Array.from({length:12},(_,i)=>{ const t=i/12*2*Math.PI; return [x+Math.sin(t)*.05,y+Math.sin(t)*.12,-.25+Math.cos(t)*.12]; })),NERO);
@@ -421,7 +421,7 @@ orecchia(k){ const {ver,opa,vet,far,sto,x0,x1,C,attr}=k, rov=livrea(C).simile, C
   { const l=1.10, a=.05+C.alaR*.13, b=a+.38, xa=x0+.42, ya=1.50, f=xa-.40*Math.cos(a), h=ya+.40*Math.sin(a); asse(opa,xa,ya,l,.40,.045,a,0x24262c); asse(ver,f+.03,h+.045,l,.17,.025,b,ACC); labbro(ver,f+.03-.17*Math.cos(b),h+.045+.17*Math.sin(b),l-.004,b,.03+C.alaR*.03,ACC);
     due(z=>{ ver.prisma([l,l+.03].map(w=>[[xa+.06,1.36,z*w],[xa+.06,1.56,z*w],[xa-.22,1.70,z*w],[xa-.36,1.80,z*w],[xa-.62,1.80,z*w],[xa-.62,1.36,z*w]]),COL); sto.scatola(xa-.635,1.58,z*(l+.015),.03,.26,.05,BIANCO); opa.prisma([[rA-.10,.84],[xa+.06,1.30],[xa-.02,1.56],[xa-.16,1.55]].map(([x,y])=>[[x-.09,y,z*.30-.016],[x+.09,y,z*.30-.016],[x+.09,y,z*.30+.016],[x-.09,y,z*.30+.016]]),NERO); }); }
   /* CODA: pannello aperto nero, stop a lama, estrattore, luce della pioggia, scarico */
-  B.piastra(opa,x0-.006,[[-.98,.44],[.98,.44],[1.02,.62],[.99,.84],[.60,.66],[-.60,.66],[-.99,.84],[-1.02,.62]],.03,NERO,-1); due(z=>B.piastra(sto,x0-.022,[[z*.68,.71],[z*.97,.83],[z*.99,.755],[z*.70,.635]],.03,BIANCO,-1)); sto.scatola(x0-.02,.50,0,.03,.12,.06,BIANCO); attr.disco(opa,x0-.03,.575,.0,.06,.10,GRIGIO,10);
+  B.piastra(opa,x0-.006,[[-.98,.44],[.98,.44],[1.02,.62],[.99,.84],[.60,.66],[-.60,.66],[-.99,.84],[-1.02,.62]],.03,NERO,-1); due(z=>B.piastra(sto,x0-.022,[[z*.68,.71],[z*.97,.83],[z*.99,.755],[z*.70,.635]],.03,BIANCO,-1)); sto.scatola(x0-.02,.50,0,.03,.12,.06,BIANCO); opa.tubi(()=>attr.disco(opa,x0-.03,.575,.0,.06,.10,GRIGIO,10)); opa.foro([x0-.08,.575,0],[-1,0,0],.046);
   for(const z of [-.60,-.20,.20,.60]) opa.prisma([[x0+.40,F+.02,F+.06],[x0-.04,F+.03,.43]].map(([x,a,b])=>[[x,a,z-.012],[x,b,z-.012],[x,b,z+.012],[x,a,z+.012]]),0x2a2c31); opa.prisma([[x0+.45,F+.05],[x0-.02,.43]].map(([x,y])=>[[x,y-.012,-.96],[x,y+.012,-.96],[x,y+.012,.96],[x,y-.012,.96]]),SCURO);
   return {...B.posa([],{archi:[{fuori:.03,alto:.045},{fuori:.0,alto:.05}]}), sotto:{filo:[fA-k.raggi[0]-.12,rA+k.raggi[1]+.12]}}; },
 };

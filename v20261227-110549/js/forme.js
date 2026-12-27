@@ -338,7 +338,7 @@ capitone(k){ const {ver,opa,vet,far,sto,x0,x1,C,COL,ACC,raggi,attr}=k, {volta,di
     ver.prisma([[x0+.20,.543],[x0-.095,.652]].map(([x,y])=>[[x,y-.02,z*ZS-LS],[x,y+.010,z*ZS-LS],[x,y+.010,z*ZS+LS],[x,y-.02,z*ZS+LS]]),ACC);
     ver.scatola(x0+.045,.22,z*ZS,.03,.44,LS*2,ACC); ver.scatola(x0-.047,-.082,z*ZS,.012,.078,LS*2,ACC); ver.prisma([[x0-.046,-.043],[x0+.06,.004]].map(([x,y])=>[[x,y-.02,z*ZS-LS],[x,y+.010,z*ZS-LS],[x,y+.010,z*ZS+LS],[x,y-.02,z*ZS+LS]]),ACC); });
   opa.scatola(x0+.022,.13,0,.03,.12,.30,NERO);                                                                            // portatarga, vuoto
-  due(z=>disco(opa,x0-.02,-.225,z*.085,.055,.20,GRIGIO,10)); 
+  due(z=>{ opa.tubi(()=>disco(opa,x0-.02,-.225,z*.085,.055,.20,GRIGIO,10)); opa.foro([x0-.12,-.225,z*.085],[-1,0,0],.042); }); 
   /* le ruote del gioco sono una volta e mezza il vero: per non sembrare sui trampoli la scocca scende di 7 cm e la fascia sotto le soglie si allunga di un terzo. Una regola sola per tutti i pezzi */
   const giu=y=>(y<-.12?-.12+(y+.12)*1.35:y)-.07; for(const pz of [ver,opa,vet,far,sto]) for(let i=1;i<pz.p.length;i+=3) pz.p[i]=giu(pz.p[i]);
   return {fondo:S.map(([x,p])=>[x,p[0],giu(p[1])])}; },
@@ -413,9 +413,9 @@ anguilla(k){ const {ver,opa,vet,far,sto,x0,x1,C,COL,ACC,raggi,attr}=k, {volta,di
   { const L=[[-.72,x0+.13],[-.60,x0+.01],[-.30,x0-.03],[.30,x0-.03],[.60,x0+.01],[.72,x0+.13]], fascia=(pz,y,h,su,c,m=1)=>pz.prisma(L.map(([z,x])=>[[x+.10,y-h,z*m],[x-su,y-h,z*m],[x-su,y+h,z*m],[x+.10,y+h,z*m]]),c);
     fascia(opa,.115,.062,.0,NERO); fascia(sto,.115,.036,.018,BIANCO,.96); fascia(opa,-.17,.055,-.015,NERO,.84); }
   /* SCARICHI LATERALI: un tubo grosso per lato lungo la soglia, con tre fasce scure; soffia appena prima della ruota dietro, senza toccarla */
-  { const da=fA-LIM[0]-.10, a=rA+LIM[1]+.07, m=(da+a)/2; due(z=>{ disco(opa,m,-.19,z*.965,.062,da-a,GRIGIO,10); for(const t of [.22,.45,.68]) disco(opa,da+(a-da)*t,-.19,z*.965,.070,.10,SCURO,10);
+  { const da=fA-LIM[0]-.10, a=rA+LIM[1]+.07, m=(da+a)/2; due(z=>{ opa.tubi(()=>disco(opa,m,-.19,z*.965,.062,da-a,GRIGIO,10)); for(const t of [.22,.45,.68]) disco(opa,da+(a-da)*t,-.19,z*.965,.070,.10,SCURO,10);
       opa.prisma([[da-.02,.34],[da-.16,.62],[da-.24,.95]].map(([x,q])=>[[x-.045,-.325,z*q],[x+.045,-.325,z*q],[x+.045,-.27,z*q],[x-.045,-.27,z*q]]),GRIGIO);      // collettore: dal motore alla soglia, si vede da sotto
-      disco(opa,a+.02,-.19,z*.965,.078,.10,0xc9ccd2,10); disco(opa,a-.034,-.19,z*.965,.056,.012,NERO,10); }); }
+      opa.tubi(()=>disco(opa,a+.02,-.19,z*.965,.078,.10,0xc9ccd2,10)); disco(opa,a-.034,-.19,z*.965,.056,.012,NERO,10); }); }
   /* le ruote del gioco sono una volta e mezza il vero: per non sembrare sui trampoli la scocca scende di 7 cm e la fascia sotto le soglie si allunga di un terzo. Una regola sola per tutti i pezzi */
   const giu=y=>(y<-.12?-.12+(y+.12)*1.35:y)-.07; for(const pz of [ver,opa,vet,far,sto]) for(let i=1;i<pz.p.length;i+=3) pz.p[i]=giu(pz.p[i]);
   return {fondo:S.map(([x,p])=>[x,p[0],giu(p[1])])}; },
@@ -464,7 +464,7 @@ alice(k){ const {ver,opa,vet,far,sto,x0,x1,C,COL,ACC,attr}=k, {volta,disco}=attr
   opa.scatola(x0-.004,.135,0,.03,.235,1.50,NERO,1,.94); due(z=>{ for(const zz of [.615,.405]){ tondoX(opa,x0+.02,x0-.034,.145,z*zz,.098,.098,0x8f949b,0,14); tondoX(sto,x0+.01,x0-.044,.145,z*zz,.080,.080,BIANCO,0,14); } far.scatola(x0-.022,-.005,z*.70,.02,.030,.12,0xff9418); });
   ver.prisma([-.74,-.40,0,.40,.74].map((z,i)=>{ const h=[.375,.455,.475,.455,.375][i]; return [[x0+.20,h-.13,z],[x0-.035,h-.055,z],[x0-.038,h+.012,z],[x0+.20,h-.062,z]]; }),COL);
   opa.prisma([[x0+.25,-.45],[x0-.005,-.30]].map(([x,y])=>[[x,y-.02,-.56],[x,y+.10,-.60],[x,y+.10,.60],[x,y-.02,.56]]),NERO); for(const z of [-.40,-.20,.20,.40]) opa.scatola(x0+.07,-.36,z,.28,.13,.018,SCURO);
-  disco(opa,x0+.42,-.40,0,.085,.30,0x686d73,10); due(z=>{ disco(opa,x0+.05,-.255,z*.075,.060,.22,0xc9ccd2,12); disco(opa,x0-.063,-.255,z*.075,.046,.012,NERO,12); });
+  disco(opa,x0+.42,-.40,0,.085,.30,0x686d73,10); due(z=>{ opa.tubi(()=>disco(opa,x0+.05,-.255,z*.075,.060,.22,0xc9ccd2,12)); disco(opa,x0-.063,-.255,z*.075,.046,.012,NERO,12); });
   return {fondo:p.fondo}; },
 
 /* POLPETTA (Opus 5.6, 23 dicembre 2026). Compatta giapponese a tre porte dei primi anni novanta, trazione davanti. Si riconosce da: cofano bassissimo e senza mascherina, fari sottili che girano l'angolo,
@@ -507,7 +507,7 @@ polpetta(k){ const {ver,opa,vet,far,sto,x0,x1,C,COL,ACC,attr}=k, {volta,disco}=a
   { const L=[[-.80,x0+.12],[-.74,x0+.01],[-.60,x0-.014],[.60,x0-.014],[.74,x0+.01],[.80,x0+.12]], fascia=(pz,l,y,h,su,c)=>pz.prisma(l.map(([z,x])=>[[x+.05,y-h,z],[x-su,y-h,z],[x-su,y+h,z],[x+.05,y+h,z]]),c); fascia(opa,L,.165,.088,0,NERO);
     due(z=>{ const l=[[.40,x0-.014],[.60,x0-.014],[.74,x0+.01],[.80,x0+.12]].map(([q,x])=>[q*z,x]); fascia(sto,l,.190,.052,.016,BIANCO); fascia(far,l,.105,.022,.016,0xff9418); }); fascia(opa,L.map(([z,x])=>[z*.90,x+.02]),-.285,.075,.012,NERO); }
   opa.scatola(x0-.020,-.075,0,.022,.11,.34,SCURO); ver.scatola(x0-.020,.265,0,.018,.018,.60,ACC);
-  disco(opa,x0+.07,-.335,.46,.078,.30,0xc9ccd2,14); disco(opa,x0-.083,-.335,.46,.062,.012,NERO,14); ver.scatola(x0-.045,-.30,-.42,.07,.055,.022,0xe5231b);
+  opa.tubi(()=>disco(opa,x0+.07,-.335,.46,.078,.30,0xc9ccd2,14)); disco(opa,x0-.083,-.335,.46,.062,.012,NERO,14); ver.scatola(x0-.045,-.30,-.42,.07,.055,.022,0xe5231b);
   return {fondo:p.fondo}; },
 
 /* CAFFETTIERA (Opus 5.6, 23 dicembre 2026). Una moka a vapore montata su un fornello con le ruote. Si riconosce da: caldaia a otto facce, vita stretta con la ghiera, bricco che si riapre in alto (è l'abitacolo),
@@ -578,7 +578,7 @@ tramezzino(k){ const {ver,opa,vet,far,sto,x0,x1,C,COL,ACC,attr}=k, {volta,disco}
   opa.scatola(x0-.004,.11,0,.03,.37,1.60,NERO,1,1.08); opa.prisma(Array.from({length:25},(_,i)=>{ const z=-.84+i*.07, o=i%2?.014:-.008; return [[x0+.0,.275,z],[x0-.034-o,.270+o,z],[x0-.034-o,.315+o,z],[x0+.0,.318,z]]; }),VERDE); opa.scatola(x0-.014,.245,0,.045,.040,1.66,ROSA); opa.scatola(x0-.018,.205,0,.050,.034,1.66,GIALLO);
   due(z=>{ for(const q of [.70,.50,.30]){ disco(opa,x0-.022,.085,z*q,.092,.03,0x8f949b,14); disco(q===.30?far:sto,x0-.040,.085,z*q,.076,.03,q===.30?0xff9418:BIANCO,14); } });
   ver.prisma([-.92,.92].map(z=>[[x0+.20,.375,z*.98],[x0-.06,.425,z],[x0-.06,.455,z],[x0+.20,.415,z*.98]]),COL);
-  opa.prisma([[x0+.34,-.45],[x0-.01,-.27]].map(([x,y])=>[[x,y-.02,-.60],[x,y+.17,-.62],[x,y+.17,.62],[x,y-.02,.60]]),SCURO); for(const z of [-.24,-.08,.08,.24]){ disco(opa,x0+.03,-.165,z,.062,.22,0xc9ccd2,12); disco(opa,x0-.083,-.165,z,.048,.012,NERO,12); }
+  opa.prisma([[x0+.34,-.45],[x0-.01,-.27]].map(([x,y])=>[[x,y-.02,-.60],[x,y+.17,-.62],[x,y+.17,.62],[x,y-.02,.60]]),SCURO); for(const z of [-.24,-.08,.08,.24]){ opa.tubi(()=>disco(opa,x0+.03,-.165,z,.062,.22,0xc9ccd2,12)); disco(opa,x0-.083,-.165,z,.048,.012,NERO,12); }
   return {fondo:p.fondo}; },
 
 /* NDUJA (Opus 5.6, 23 dicembre 2026). Hot rod: cabina di una berlina anni trenta col tetto ribassato, telaio a vista, V8 di fuori con otto tromboncini, ruote davanti nude e strette, gommoni dietro.
@@ -599,7 +599,7 @@ nduja(k){ const {ver,opa,vet,far,sto,x0,x1,C,COL,ACC,raggi,attr}=k, {guscio,volt
   { const a=fA-.24, b=.50, m=(a+b)/2, l=a-b; opa.scatola(m,-.17,0,l,.34,.36,FERRO); opa.scatola(m,.04,0,l*.94,.12,.30,SCURO); opa.scatola(m,.13,0,l*.82,.09,.24,CROMO); disco(opa,a+.05,-.08,0,.11,.05,CROMO,14); disco(opa,a+.05,.13,0,.07,.05,CROMO,12); disco(opa,a+.075,.02,0,.17,.012,FERRO,4);
     due(z=>{ const T=(x,c,d,h0,h1)=>[[x,h0,z*c],[x,h0+.07,z*(c+d)],[x,h1+.07,z*(c+d-.09)],[x,h1,z*(c-.09)]]; opa.prisma([a-.02,b+.02].map(x=>T(x,.22,.14,-.06,.10)),FERRO); ver.prisma([a-.04,b+.04].map(x=>T(x,.165,.10,.085,.15)),COL); for(let i=0;i<4;i++) { const x=a-.10-i*(l-.20)/3;
       const q=(y,r)=>Array.from({length:8},(_,j)=>{ const t=j/4*Math.PI; return [x+Math.cos(t)*r,y,z*(.075+(y-.17)*.12)+Math.sin(t)*r]; }); opa.prisma([q(.17,.040),q(.38,.040),q(.43,.055),q(.47,.074)],CROMO); opa.prisma([q(.468,.058),q(.474,.058)],NERO);
-      tb([[x,-.02,z*.30],[x-.02,-.10,z*.46],[x-.10,-.08,z*.58],[x-.24,.10,z*.66]],.036,CROMO,8); tb([[x-.24,.10,z*.66],[x-.246,.108,z*.664]],.027,NERO,8); } }); }
+      opa.tubi(()=>tb([[x,-.02,z*.30],[x-.02,-.10,z*.46],[x-.10,-.08,z*.58],[x-.24,.10,z*.66]],.036,CROMO,8)); tb([[x-.24,.10,z*.66],[x-.246,.108,z*.664]],.027,NERO,8); } }); }
   /* CABINA: scatola dritta, tetto basso, vetri a feritoia */
   const Z=[[.46,.40],[.18,.55],[-.10,.60],[rA+.44,.62],[rA+.34,.60]], c=guscio(ver,[[.46,.40,-.32,.32],[.18,.55,-.34,.37],[-.10,.60,-.34,.39],[rA+.44,.62,-.34,.40],[rA+.34,.60,-.33,.40]],COL,.10);
   const v=volta(ver,[[.17,.33,.38,.53,.49],[.02,.34,.665,.55,.475],[-.08,.35,.735,.56,.465],[-.42,.35,.755,.57,.465],[rA+.56,.35,.735,.57,.47],[rA+.42,.35,.655,.57,.48],[rA+.33,.33,.41,.56,.50]],COL);
@@ -661,7 +661,7 @@ cinghiale(k){ const {ver,opa,vet,far,sto,x0,x1,C,COL,ACC,attr}=k, {volta,disco}=
   opa.scatola((b0+b1)/2,PIANO+.012,0,b0-b1-.10,.02,1.30,0x33363b); for(let i=-3;i<=3;i++) opa.scatola((b0+b1)/2,PIANO+.028,i*.17,b0-b1-.12,.016,.035,SCURO);
   tb([[-.86,.30,-.70],[-.86,1.12,-.64],[-.86,1.30,-.50],[-.86,1.30,.50],[-.86,1.12,.64],[-.86,.30,.70]],.050,NERO,8); due(z=>tb([[-.86,1.16,z*.62],[-1.50,.98,z*.66],[-2.30,.72,z*.72]],.042,NERO,8)); tb([[-1.50,.98,-.66],[-1.50,.98,.66]],.036,NERO,8);
   for(const [x,s] of [[-1.17,1],[-1.62,.94]]){ const y=PIANO+.03+.52*s; disco(opa,x,y,0,.52*s,.26,NERO,18,.52*s); disco(opa,x,y,0,.46*s,.32,0x1d1e21,18,.46*s); for(const d of [-1,1]){ disco(opa,x+d*.150,y,0,.25*s,.05,0x3a3d42,12); disco(ver,x+d*.170,y,0,.095*s,.05,COL,8); } }
-  due(z=>{ const zt=z*.74, x=-.775; tb([[x,.20,zt],[x,1.42,zt]],.070,CROMO,10); tb([[x,.55,zt],[x,1.12,zt]],.090,SCURO,10); opa.prisma([[0,.070],[1,.074]].map(([h,r])=>Array.from({length:10},(_,i)=>{ const t=(i+.5)/10*2*Math.PI; return [x+Math.cos(t)*r-h*.03,1.41+h*(.13-Math.cos(t)*.10),zt+Math.sin(t)*r]; })),CROMO); opa.prisma([[0,.056],[1,.056]].map(([h,r])=>Array.from({length:10},(_,i)=>{ const t=(i+.5)/10*2*Math.PI; return [x+Math.cos(t)*r-.03,1.538+h*.008-Math.cos(t)*.085,zt+Math.sin(t)*r]; })),NERO); });
+  due(z=>{ const zt=z*.74, x=-.775; opa.tubi(()=>tb([[x,.20,zt],[x,1.42,zt]],.070,CROMO,10)); tb([[x,.55,zt],[x,1.12,zt]],.090,SCURO,10); opa.tubi(()=>opa.prisma([[0,.070],[1,.074]].map(([h,r])=>Array.from({length:10},(_,i)=>{ const t=(i+.5)/10*2*Math.PI; return [x+Math.cos(t)*r-h*.03,1.41+h*(.13-Math.cos(t)*.10),zt+Math.sin(t)*r]; })),CROMO)); opa.prisma([[0,.056],[1,.056]].map(([h,r])=>Array.from({length:10},(_,i)=>{ const t=(i+.5)/10*2*Math.PI; return [x+Math.cos(t)*r-.03,1.538+h*.008-Math.cos(t)*.085,zt+Math.sin(t)*r]; })),NERO); });
   /* CODA: sponda con la fascia nera, fanali alti, paraurti d'acciaio e gancio */
   opa.scatola(x0-.012,.36,0,.03,.26,1.24,NERO); ver.scatola(x0-.024,.36,0,.03,.065,1.10,COL); sto.scatola(x0+.03,.735,0,.05,.028,.62,BIANCO);
   due(z=>{ opa.scatola(x0+.005,.36,z*.795,.05,.52,.235,NERO); sto.scatola(x0-.014,.46,z*.795,.05,.26,.185,BIANCO); far.scatola(x0-.014,.27,z*.795,.05,.07,.185,0xff9418); far.scatola(x0-.014,.17,z*.795,.05,.07,.185,0xe9ecef); });
@@ -741,8 +741,8 @@ bisciola(k){ const {ver,opa,vet,far,sto,x0,x1,C,COL,ACC,raggi}=k, fA=C.L/2-.05, 
   due(z=>{ const xa=fA-LIM[0]-.035; { const q=(x,y,su)=>[x,y,z*(lato(x,y)+su)], F=(pz,a,b,y0_,y1_,su,c)=>{ const Q=[q(a,y0_,su),q(b-.03,y0_,su),q(b,y1_,su),q(a+.03,y1_,su)], d=[(a+b)/2,(y0_+y1_)/2,0]; pz.tri(Q[0],Q[1],Q[2],d,k.tinta(c)); pz.tri(Q[0],Q[2],Q[3],d,k.tinta(c)); };
       F(opa,xa,xa-.25,-.03,.115,.010,NERO); for(let i=1;i<4;i++) F(ver,xa-i*.063+.012,xa-i*.063-.012,-.03,.115,.020,COL); }
     const zt=.875, yt=-.375, xf=Math.max(-.60,rA+raggi[1]+.07), /* il terminale si ferma prima della gomma dietro, a ogni misura */ tb=[[xa-.10,yt,z*zt],[-.10,yt,z*zt],[xf+.12,yt-.004,z*zt],[xf,yt-.015,z*(zt+.07)]];
-    tubo(opa,tb.slice(0,2),.050,CROMO,8); tubo(opa,[[.18,yt,z*zt],[xf+.18,yt,z*zt]],.068,CROMO,8); tubo(opa,tb.slice(1),.046,CROMO,8);
-    for(let i=0;i<4;i++) tubo(opa,[[xa-.01-i*.055,-.17,z*.76],[xa-.03-i*.06,-.20,z*(.86+.004*i)],[xa-.10-i*.075,yt+.03,z*zt]],.026,CROMO,6); });
+    opa.tubi(()=>{ tubo(opa,tb.slice(0,2),.050,CROMO,8); tubo(opa,[[.18,yt,z*zt],[xf+.18,yt,z*zt]],.068,CROMO,8); tubo(opa,tb.slice(1),.046,CROMO,8); }); opa.foro(tb[3],tb[3].map((v,i)=>v-tb[2][i]),.034);
+    for(let i=0;i<4;i++) opa.tubi(()=>tubo(opa,[[xa-.01-i*.055,-.17,z*.76],[xa-.03-i*.06,-.20,z*(.86+.004*i)],[xa-.10-i*.075,yt+.03,z*zt]],.026,CROMO,6)); });
 
   /* PARABREZZA: solo la cornice cromata, il vetro vero non si vede. La base segue la lamiera */
   { const g=[[-.115,alt(-.05,5)+.02,.63],[-.02,alt(-.02,6)+.015,.44],[.03,alt(.03)+.02,0]], base=[...g.map(([x,y,z])=>[x,y,-z]),...g.slice(0,2).reverse()], cima=[[-.385,.725,-.545],[-.33,.755,-.30],[-.315,.76,0],[-.33,.755,.30],[-.385,.725,.545]];
@@ -824,6 +824,8 @@ export function sottoscocca(k,fondo){
   const tubo=(P,r,col,n=6)=>opa.prisma(P.map((p,i)=>{ const a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], nd=Math.hypot(...d), D=d.map(v=>v/nd), U0=Math.abs(D[1])<.9?[0,1,0]:[1,0,0];
     const cr=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]], s0=cr(D,U0), ns=Math.hypot(...s0), s=s0.map(v=>v/ns), u=cr(s,D);
     return Array.from({length:n},(_,j)=>{ const t=(j+.5)/n*2*Math.PI, c=Math.cos(t)*r, q=Math.sin(t)*r; return [p[0]+c*s[0]+q*u[0],p[1]+c*s[1]+q*u[1],p[2]+c*s[2]+q*u[2]]; }); }),col);
+  /* ultimo tratto dello scarico: metallo, con la bocca buia in punta */
+  const fine=(P,r)=>{ const p=P[P.length-1], b=P[P.length-2]; opa.tubi(()=>tubo(P,r,ALU,8)); opa.foro(p,p.map((v,i)=>v-b[i]),r*.74); };
   /* fusto: cilindro a otto facce. asse = 'x' (lungo l'auto) o 'z' (di traverso) */
   const fusto=(x,y,z,r,l,asse,col)=>opa.prisma([-l/2,l/2].map(a=>Array.from({length:8},(_,i)=>{ const t=(i+.5)/8*2*Math.PI, c=Math.cos(t)*r, s=Math.sin(t)*r; return asse==='x'?[x+a,y+s,z+c]:[x+c,y+s,z+a]; })),col);
   /* braccio ad A aperta: due aste dagli attacchi sulla scocca al mozzo e una traversina a metà. Il triangolo pieno, da sopra, sembrava una freccia a due punte.
@@ -876,13 +878,13 @@ export function sottoscocca(k,fondo){
   const nS=S.sc.length, [sf,sc]=S.sil||['scatola',RUGGINE], y=yP-.03;
   const sil=(x,z,l,asse='x')=>sf==='tondo'?fusto(x,y-.01,z,.07,l,asse,sc):giu(x,z,l,asse==='x'?.26:l,.07,sc,.85);
   for(const zs of S.sc){ const lato=Math.sign(zs)||1, xe=S.già?x0+S.già[0]:x0+.03, ye=S.già?S.già[1]:Math.max(y,fondo[fondo.length-1][2]-.06);      // il terminale si infila sotto il paraurti
-    if(mv==='dietro'){ const xs=x0+.25; tubo([[xm-ml*.2,y,lato*mw*.42],[xs,y,lato*mw*.42]],.03,ALU); if(zs===S.sc[0]) giu(xs,0,.16,.72,.04,RUGGINE,.85);      /* di traverso dietro al motore, coperto da dietro dal labbro del paraurti */ tubo([[xs,y,zs],[xe,ye,zs]],.035,ALU); continue; }
+    if(mv==='dietro'){ const xs=x0+.25; tubo([[xm-ml*.2,y,lato*mw*.42],[xs,y,lato*mw*.42]],.03,ALU); if(zs===S.sc[0]) giu(xs,0,.16,.72,.04,RUGGINE,.85);      /* di traverso dietro al motore, coperto da dietro dal labbro del paraurti */ fine([[xs,y,zs],[xe,ye,zs]],.035); continue; }
     const ls=.36, xs=xP+.14+ls/2;
-    if(S.via==='centro'){ const xt=xP+.40; tubo([[xm-.1,y,.05],[xt+.10,y,.05]],.03,ALU); fusto(xt,y-.01,0,.075,.56,'z',sc); tubo([[xt-.02,y,.24],[xe,ye,zs]],.035,ALU); continue; }      // dritto nel mezzo, silenziatore tondo di traverso
-    if(S.via==='fianchi'){ const zl=lato*Math.min(.62,za(0)-.12); tubo([[xm+ml*.2,y,lato*mw*.45],[xm-ml/2+.1,y,zl],[.6,y,zl]],.03,ALU); fusto(0,y-.01,zl,.075,1.2,'x',sc); tubo([[-.6,y,zl],[xP+.5,y,zl],[xP+.2,y,zs],[xe,ye,zs]],.035,ALU); continue; }      // lungo le soglie, silenziatori lunghi in mezzo
-    if(S.via==='fianco'){ const zl=lato*Math.min(.70,za(xP+.55)-.06); tubo([[xm+ml*.3,y,lato*mw*.35],[xm-ml/2-.05,y,lato*mw*.45],[xs+ls/2+.30,y,zs]],.03,ALU); sil(xs+.25,zs,ls); tubo([[xs+.25-ls/2,y,zs],[xP+.45,y,zs],[xP+.45,y,zl]],.035,ALU); continue; }      // esce di lato, davanti alla ruota dietro
+    if(S.via==='centro'){ const xt=xP+.40; tubo([[xm-.1,y,.05],[xt+.10,y,.05]],.03,ALU); fusto(xt,y-.01,0,.075,.56,'z',sc); fine([[xt-.02,y,.24],[xe,ye,zs]],.035); continue; }      // dritto nel mezzo, silenziatore tondo di traverso
+    if(S.via==='fianchi'){ const zl=lato*Math.min(.62,za(0)-.12); tubo([[xm+ml*.2,y,lato*mw*.45],[xm-ml/2+.1,y,zl],[.6,y,zl]],.03,ALU); fusto(0,y-.01,zl,.075,1.2,'x',sc); fine([[-.6,y,zl],[xP+.5,y,zl],[xP+.2,y,zs],[xe,ye,zs]],.035); continue; }      // lungo le soglie, silenziatori lunghi in mezzo
+    if(S.via==='fianco'){ const zl=lato*Math.min(.70,za(xP+.55)-.06); tubo([[xm+ml*.3,y,lato*mw*.35],[xm-ml/2-.05,y,lato*mw*.45],[xs+ls/2+.30,y,zs]],.03,ALU); sil(xs+.25,zs,ls); fine([[xs+.25-ls/2,y,zs],[xP+.45,y,zs],[xP+.45,y,zl]],.035); continue; }      // esce di lato, davanti alla ruota dietro
     const z1=nS>1?zs:lato*mw*.35;
-    tubo([[xm+ml*.3,y,z1*.8],[xm-ml/2-.05,y,z1],[xs+ls/2+.30,y,zs],[xs+ls/2,y,zs]],.03,ALU); sil(xs,zs,ls); tubo([[xs-ls/2,y,zs],[xe,ye,zs]],.035,ALU); }
+    tubo([[xm+ml*.3,y,z1*.8],[xm-ml/2-.05,y,z1],[xs+ls/2+.30,y,zs],[xs+ls/2,y,zs]],.03,ALU); sil(xs,zs,ls); fine([[xs-ls/2,y,zs],[xe,ye,zs]],.035); }
   /* serbatoio: forma e posto dell'auto vera, con le fasce che lo tengono */
   if(S.serb){ const [a,d,z,l,w,fo,col]=S.serb, x=ax(a)+d;
     if(fo==='sella'){ for(const s of [-1,1]) giu(x,z+s*(w/4+.07),l,w/2-.08,.05,col,.85); giu(x,z,l*.8,w,.018,col,.95); }      // a sella: due sacche ai lati del tunnel

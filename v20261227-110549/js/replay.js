@@ -189,14 +189,46 @@ export function telecamere(){ if(PISTA.telecamere) return PISTA.telecamere; if(a
     let h=0; for(const prova of [5,8,12]){ const C0=sulTerreno(s,lat,prova); let coperti=0, tot=0; for(let i=0;i<passo;i+=10){ const p=CL[(da+i|0)%N], z=Hm(p[0],p[1])+1; tot++; for(let u=.1;u<.95;u+=.1) if(Hm(C0[0]+(p[0]-C0[0])*u,C0[1]+(p[1]-C0[1])*u)>C0[2]+(z-C0[2])*u){ coperti++; break; } } if(coperti<=tot/6){ h=prova; break; } }
     L.push(h?{da,tipo,s,lat,h}:{da,tipo:'alto',h:24,dist:27}); }
   autoCam.set(PISTA,L); return L; }
-function zona(metro){ const L=[...telecamere()].sort((a,b)=>a.da-b.da); let k=L.length-1; for(let i=0;i<L.length;i++) if(L[i].da<=metro) k=i; return L[k]; }
-const smorza=(v,a,dt,tc)=>v+(a-v)*Math.min(1,dt/tc);
+const inOrdine=()=>[...telecamere()].sort((a,b)=>a.da-b.da);
+function zona(metro,L){ let k=L.length-1; for(let i=0;i<L.length;i++) if(L[i].da<=metro) k=i; return L[k]; }
 function bersaglio(P){ return [P.x,P.y,P.b3?P.b3.p[2]:P.air?P.z+.5:Hm(P.x,P.y)+.6]; }
-function inquadra(RP,dtv){
-  const P=RP.posa, T=bersaglio(P), modo=MODI[RP.modo][0], taglio=RP.taglio; RP.taglio=false;      // taglio: la telecamera è appena cambiata (o hai saltato): niente movimenti morbidi
+/* I MOVIMENTI MORBIDI (direzione, carrello, zoom) SI LEGGONO DAL NASTRO, non dal tempo passato davanti allo schermo.
+   Un operatore insegue l'auto, quindi sta sempre un po' indietro. Prima quel ritardo si accumulava a ogni immagine disegnata: riavvolgendo restava
+   indietro dalla parte opposta, e la telecamera scivolava di lato (voce 84). Ora si calcola una volta per tutto il nastro, sempre nel verso in cui
+   hai guidato: a ogni istante corrisponde una sola inquadratura, comunque ci arrivi (avanti, indietro, a 4x, in pausa, saltando).
+   Il ritardo è una media pesata del passato: il peso cala come e^(-età/tc), e l'età media è proprio tc, cioè il ritardo di sempre.
+   (Una media semplice sugli ultimi tc secondi ha età media tc/2: mezzo ritardo.) */
+const RIT={dietro:.25,alto:.8,carrello:.3,zoom:.35};      // secondi di ritardo
+/* chi insegue parte da v, il bersaglio va dritto da a a b in dt secondi: dov'è chi insegue dopo s secondi? Soluzione esatta, non a passetti:
+   così un istante a metà tra due campioni non dipende da quante immagini si disegnano */
+const insegue=(v,a,b,dt,s,tc)=>{ if(!(dt>0)) return v; const r=(b-a)/dt; return a+r*(s-tc)+(v-a+r*tc)*Math.exp(-s/tc); };
+const giro=d=>Math.atan2(Math.sin(d),Math.cos(d));      // la strada più corta tra due direzioni: da +179° a -179° sono 2°, non 358°
+/* direzione della telecamera a t, partendo dal campione i. E = di quanto è girata rispetto al muso a ogni campione */
+function direzione(E,i,t,tc){ const h=BUF[slot(i)*K+2]; if(i>=n-1) return h+E[i];
+  const A=slot(i), B=slot(i+1); return h+insegue(E[i],0,giro(BUF[B*K+2]-h),TT[B]-TT[A],Math.max(0,t-TT[A]),tc); }
+function nastroDirezione(tc){ const E=new Float64Array(n);      // al primo campione zero: di prima non si sa niente, come se l'auto fosse sempre stata girata così
+  for(let i=1;i<n;i++) E[i]=giro(direzione(E,i-1,TT[slot(i)],tc)-BUF[slot(i)*K+2]); return E; }
+/* lo zoom: un'inquadratura alta circa 14 m là dove sta l'auto, come un operatore che stringe quando è lontana: si vede l'auto e un pezzo di curva. Mai più stretto di 6°, mai più largo di 50° */
+const zoomPer=(p,T)=>Math.max(6,Math.min(50,2*Math.atan(7/Math.hypot(p[0]-T[0],p[1]-T[1],p[2]-T[2]))*R2D));
+/* la regia: per ogni campione la telecamera di turno (C), dove dovrebbero stare carrello e zoom (4 numeri: x, y, z, gradi; in M) e dove stanno col ritardo (in S).
+   Allo stacco si parte già a posto: l'inquadratura nuova è netta e il ritardo ricomincia da lì */
+function nastroRegia(){ const L=inOrdine(), C=[], M=new Float64Array(n*4), S=new Float64Array(n*4), ferme=new Map();
+  for(let i=0;i<n;i++){ const j=slot(i)*K, c=C[i]=zona(BUF[j+36],L), q=i*4; if(c.tipo==='alto') continue;      // l'elicottero non ha carrello né zoom morbidi
+    let a; if(c.tipo==='carrello') a=sulTerreno(BUF[j+36]-4,c.lat,c.h); else { a=ferme.get(c); if(!a) ferme.set(c,a=sulTerreno(c.s,c.lat,c.h)); }
+    const segue=i>0&&C[i-1]===c, dt=segue?TT[slot(i)]-TT[slot(i-1)]:0, passo=(k,tc)=>{ S[q+k]=segue?insegue(S[q-4+k],M[q-4+k],M[q+k],dt,dt,tc):M[q+k]; };
+    for(let k=0;k<3;k++){ M[q+k]=a[k]; passo(k,RIT.carrello); }
+    M[q+3]=zoomPer([S[q],S[q+1],S[q+2]],bersaglio({x:BUF[j],y:BUF[j+1],z:BUF[j+6],air:BUF[j+7]>.5,b3:BUF[j+14]>.5?{p:[0,0,BUF[j+17]]}:null})); passo(3,RIT.zoom); }
+  return {L,C,M,S}; }
+/* carrello e zoom all'istante t. Tra due campioni con telecamere diverse lo stacco sta a metà, come il metro della posa: ognuna resta ferma sul suo campione */
+function regiaA(G,t){ const i=cerca(t), i2=Math.min(n-1,i+1), A=TT[slot(i)], dt=TT[slot(i2)]-A, s=Math.max(0,Math.min(dt,t-A)), q=i*4, q2=i2*4;
+  if(G.C[i]!==G.C[i2]){ const v=s/dt<.5?q:q2; return [0,1,2,3].map(k=>G.S[v+k]); }
+  return [0,1,2,3].map(k=>insegue(G.S[q+k],G.M[q+k],G.M[q2+k],dt,s,k<3?RIT.carrello:RIT.zoom)); }
+/* i conti si fanno la prima volta che servono e valgono finché il replay è aperto: intanto non si registra, il nastro non cambia */
+const daNastro=(RP,nome,fa)=>(RP.nastro??={})[nome]??=fa();
+function inquadra(RP){
+  const P=RP.posa, T=bersaglio(P), modo=MODI[RP.modo][0], t=RP.t; RP.taglio=false;      // il taglio serve ad aggiornaReplay (ruote ferme se hai saltato). All'inquadratura no: dipende solo da t
   if(modo==='gioco'){ cam.x=P.x; cam.y=P.y; RP.nome='Vista di gioco'; return null; }
-  RP.hs=taglio||RP.hs==null?P.h:angolo(RP.hs,P.h,Math.min(1,dtv/(modo==='alto'?.8:.25)));
-  const fw=[Math.cos(RP.hs),Math.sin(RP.hs),0];
+  const tc=modo==='alto'?RIT.alto:RIT.dietro, hs=direzione(daNastro(RP,'dir'+tc,()=>nastroDirezione(tc)),cerca(t),t,tc), fw=[Math.cos(hs),Math.sin(hs),0];
   if(modo==='insegui'){ RP.nome='Inseguimento'; return {p:[T[0]-fw[0]*7.5,T[1]-fw[1]*7.5,Math.max(T[2]+2.4,Hm(T[0]-fw[0]*7.5,T[1]-fw[1]*7.5)+1.2)],l:[T[0]+fw[0]*5,T[1]+fw[1]*5,T[2]-1.1],fov:55,up:[0,0,1]};      /* mira sotto l'auto: così sta a metà schermo, sopra il pannello */ }
   if(modo==='cofano'){ RP.nome='Sul cofano';
     let f=[Math.cos(P.h),Math.sin(P.h),0], u=[0,0,1];
@@ -205,18 +237,13 @@ function inquadra(RP,dtv){
     const p=[T[0]+u[0]*1.05+f[0]*.5,T[1]+u[1]*1.05+f[1]*.5,T[2]+u[2]*1.05+f[2]*.5];
     return {p,l:[p[0]+f[0]*25-u[0]*3,p[1]+f[1]*25-u[1]*3,p[2]+f[2]*25-u[2]*3],fov:60,up:u}; }      /* guarda 7° in giù: in fondo allo schermo si vede il cofano */
   /* REGIA: la telecamera del tratto in cui si trova l'auto. Se è un elicottero o un carrello, si muove; se è fissa, ruota e zooma */
-  let C=modo==='alto'?{tipo:'alto',h:22,dist:24}:zona(P.metro);
-  if(modo==='regia'){ if(C!==RP.camC){ RP.camC=C; RP.fov=null; RP.pc=null; } RP.nome='Regia TV · '+({fissa:'telecamera '+(telecamere().indexOf(C)+1),carrello:'carrello',alto:'elicottero'})[C.tipo]; }
+  const G=modo==='regia'?daNastro(RP,'regia',nastroRegia):null, C=G?zona(P.metro,G.L):{tipo:'alto',h:22,dist:24};
+  if(G) RP.nome='Regia TV · '+({fissa:'telecamera '+(telecamere().indexOf(C)+1),carrello:'carrello',alto:'elicottero'})[C.tipo];
   else RP.nome='Elicottero';
   if(C.tipo==='alto'){ const q=[T[0]-fw[0]*C.dist+fw[1]*8,T[1]-fw[1]*C.dist-fw[0]*8], z=Hm(T[0],T[1])+C.h, d=Math.hypot(q[0]-T[0],q[1]-T[1],z-T[2]);
     return {p:[q[0],q[1],z],l:T,fov:2*Math.atan(13/d)*R2D,up:[0,0,1]}; }      // inquadratura alta 26 m: si legge la traiettoria
-  let p;
-  if(C.tipo==='carrello'){ const s=P.metro-4, a=sulTerreno(s,C.lat,C.h); if(!RP.pc||taglio) RP.pc=a; else for(let k=0;k<3;k++) RP.pc[k]=smorza(RP.pc[k],a[k],dtv,.3); p=RP.pc; }
-  else p=sulTerreno(C.s,C.lat,C.h);
-  /* lo zoom: un'inquadratura alta circa 14 m là dove sta l'auto, come un operatore che stringe quando è lontana: si vede l'auto e un pezzo di curva. Mai più stretto di 6°, mai più largo di 50° */
-  const d=Math.hypot(p[0]-T[0],p[1]-T[1],p[2]-T[2]), fov=Math.max(6,Math.min(50,2*Math.atan(7/d)*R2D));
-  RP.fov=RP.fov==null||taglio?fov:smorza(RP.fov,fov,dtv,.35);
-  return {p,l:T,fov:RP.fov,up:[0,0,1]};
+  const [x,y,z,fov]=regiaA(G,t);
+  return {p:[x,y,z],l:T,fov,up:[0,0,1]};
 }
 
 /* =====================================================================
@@ -237,7 +264,7 @@ export function apriReplay(){
   if(stato.view==='2d'||!G3.ok) return flash('Il replay si guarda in 3D','#ff8a70');
   if(n<60) return flash('Niente da rivedere: guida almeno qualche secondo','#ff8a70');
   const t0=TT[slot(inizio())], t1=TT[slot(n-1)];
-  stato.replay={t0,t1,t:t0,vel:1,v:3,pausa:false,modo:0,posa:null,cam:null,taglio:true,dtSim:0,nome:'',hs:null,camC:null,fov:null,pc:null,effetti:false,segni:null,tEff:null};
+  stato.replay={t0,t1,t:t0,vel:1,v:3,pausa:false,modo:0,posa:null,cam:null,taglio:true,dtSim:0,nome:'',nastro:null,effetti:false,segni:null,tEff:null};
   stato.replay.posa=posaA(t0); stato.replay.rivali=poseRivali(t0);
   $('cv').getContext('2d').clearRect(0,0,1e5,1e5);      // i cartelli disegnati sopra la vista di gioco: con le telecamere sarebbero nel posto sbagliato
   document.body.classList.add('replay'); $('replayV').hidden=false; grafico(); volumeGenerale(); ui(true);
@@ -249,7 +276,7 @@ export function chiudiReplay(){
   stato.attesa=gara.id; stato.dopoReplay=true; volumeGenerale(); attesaUI(true);
 }
 const salta=dt=>{ const R=stato.replay; if(!R) return; R.t=Math.max(R.t0,Math.min(R.t1,R.t+dt)); R.taglio=true; };
-const cambiaModo=d=>{ const R=stato.replay; if(!R) return; R.modo=(R.modo+d+MODI.length)%MODI.length; R.taglio=true; R.camC=null; ui(true); };
+const cambiaModo=d=>{ const R=stato.replay; if(!R) return; R.modo=(R.modo+d+MODI.length)%MODI.length; R.taglio=true; ui(true); };
 const velocita=d=>{ const R=stato.replay; if(!R) return; R.v=Math.max(0,Math.min(VEL.length-1,R.v+d)); ui(true); };
 const playPausa=()=>{ const R=stato.replay; if(!R) return; if(R.t>=R.t1-1e-6){ R.t=R.t0; R.taglio=true; } R.pausa=!R.pausa; ui(true); };
 
@@ -262,7 +289,7 @@ export function aggiornaReplay(dtv){
   const prima=R.t;
   if(!R.pausa&&!stato.pausa){ R.t+=dtv*R.vel; if(R.t>=R.t1){ R.t=R.t1; R.pausa=true; ui(true); } if(R.t<R.t0){ R.t=R.t0; R.pausa=true; ui(true); } }
   R.dtSim=R.taglio?0:R.t-prima;
-  R.posa=posaA(R.t); R.rivali=poseRivali(R.t); R.cam=inquadra(R,dtv); effettiReplay(R);
+  R.posa=posaA(R.t); R.rivali=poseRivali(R.t); R.cam=inquadra(R); effettiReplay(R);
   ui(); disegnaTelemetria(R);
 }
 /* controller: grilletto destro = avanti veloce (fino a 4 volte), sinistro = indietro. A pausa, B esce, LB e RB cambiano telecamera, croce su/giù = più lento o più veloce */
@@ -289,7 +316,7 @@ addEventListener('keydown',e=>{
   else if(c==='Comma'){ stato.replay.pausa=true; salta(-1/60); ui(true); } else if(c==='Period'){ stato.replay.pausa=true; salta(1/60); ui(true); }
   else if(c==='KeyC'||c==='Tab') cambiaModo(e.shiftKey?-1:1);
   else if(c==='Home'||c==='Digit0'){ stato.replay.t=stato.replay.t0; stato.replay.taglio=true; }
-  else if(/^Digit[1-5]$/.test(c)){ stato.replay.modo=+c[5]-1; stato.replay.taglio=true; stato.replay.camC=null; ui(true); }
+  else if(/^Digit[1-5]$/.test(c)){ stato.replay.modo=+c[5]-1; stato.replay.taglio=true; ui(true); }
 },{capture:true});
 /* il controller fuori dal replay: LB lo apre (in replay ci pensa leggiPad) */
 let lbPrima=false, giuPrima=false;
