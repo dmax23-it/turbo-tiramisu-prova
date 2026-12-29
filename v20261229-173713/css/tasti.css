@@ -1,0 +1,26 @@
+/* I TASTI IN PISTA COME QUELLI DELLA CASSA (voce 106, 27 dicembre 2026: scelta B di Lorenzo su tre abbozzi). Solo gioco dei giocatori: lo carica gara.html, il banco resta com'è.
+   Il pulsante vero resta trasparente e grande uguale (misure in stile.css): si dipinge solo ::before, la faccia di plastica, che premuta scende sullo zoccolo. Così la zona sotto il pollice non cambia.
+   :not(#x):not(#y) serve solo a contare più delle regole di hud.css */
+:is(#pad,#barra):not(#x):not(#y) button{--f:#f6ecd8;--i:#22160f;--z:7px;position:relative;isolation:isolate;box-sizing:border-box;padding:0 0 var(--z);border:0;border-radius:10px;background:none;box-shadow:none;color:var(--i);font-family:Bacheca,Futura,sans-serif;font-weight:400;letter-spacing:.02em}
+:is(#pad,#barra):not(#x):not(#y) button::before{content:"";position:absolute;z-index:-1;inset:0 0 var(--z);border:3px solid #2a1f1b;border-radius:10px;box-shadow:0 var(--z) 0 #2a1f1b,inset 0 0 0 3px var(--f),inset 0 0 0 5px #fff7;
+  /* la ditata, come sui tasti dei menu */ background:radial-gradient(ellipse 30% 22% at 64% 72%,rgba(70,45,25,.09) 0 60%,transparent) var(--f)}
+/* giù: la faccia scende di 5 px e il segno con lei */
+:is(#pad,#barra):not(#x):not(#y) button:is(.on,:active){padding:3px 0 0;background:none;color:var(--i)}
+:is(#pad,#barra):not(#x):not(#y) button:is(.on,:active)::before{transform:translateY(5px);box-shadow:0 2px 0 #2a1f1b,inset 0 7px 0 #2a1f1b66;filter:brightness(.8) saturate(1.15)}      /* in ombra dentro lo zoccolo: col pollice sopra se ne vede solo il bordo, quindi deve cambiare tutto il tasto (giudice esterno, 27 dicembre) */
+#pad:not(#x):not(#y) .gas{--f:#66e6df;font-size:29px}
+#pad:not(#x):not(#y) .freno{--f:#d9482b;--i:#fffaf0;font-size:20px}
+#pad:not(#x):not(#y) .tiro{--f:#ffc044;--z:6px;font-size:18px}
+#pad:not(#x):not(#y) #palette button{--z:6px;font-size:46px}
+#barra:not(#x):not(#y) button{--z:6px} #barra:not(#x):not(#y) #pausaB.on{--f:#ffc044}
+/* i segni: disegnati da noi, un filo storti, uguali su ogni telefono */
+:is(#pad,#barra):not(#x):not(#y) :is([data-k=left],[data-k=right],#pausaB,#tRiav,#teleB){font-size:0}
+#teleB>svg{display:none}
+:is(#pad,#barra):not(#x):not(#y) :is([data-k=left],[data-k=right],#pausaB,#tRiav,#teleB)::after{content:"";width:34px;height:34px;background:var(--i);-webkit-mask:var(--s) center/contain no-repeat;mask:var(--s) center/contain no-repeat}
+#pad:not(#x):not(#y) :is([data-k=left],[data-k=right])::after{width:46px;height:46px}
+[data-k=left]{--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-18 -18 36 36' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14-1-13 1M-2-12-14 1-1 12'/%3E%3C/svg%3E")}
+[data-k=right]{--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-18 -18 36 36' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-14 1 13-1M2-12 14-1 1 12'/%3E%3C/svg%3E")}
+#pausaB{--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-18 -18 36 36' fill='none' stroke='%23000' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M-6-10-7 10M7-10 6 10'/%3E%3C/svg%3E")}
+#pausaB.on{--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-18 -18 36 36' stroke='%23000' stroke-width='4' stroke-linejoin='round'%3E%3Cpath d='M-7-10 11 0-6 11Z'/%3E%3C/svg%3E")}
+#tRiav{--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-18 -18 36 36' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-9-6A11 11 0 1 1-10 6M-11-15-9-5 1-7'/%3E%3C/svg%3E")}
+#teleB{--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-18 -18 36 36' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-14-8 5-9 6 8-14 8ZM6-2 14-8 14 7 6 3'/%3E%3C/svg%3E")}
+@media(max-width:420px){#pad:not(#x):not(#y) .freno{font-size:18px}#pad:not(#x):not(#y) .gas{font-size:26px}}
